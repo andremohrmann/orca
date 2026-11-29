@@ -5,7 +5,7 @@ import type { AgentPickerEntry } from '../../../../../shared/agent-launch/picker
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { launchWarpTab } from '@/lib/launch-warp-tab'
 import type { WindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
-import { useTabAgentMenuLaunch } from '../../agent/launch-menu/AgentMenuItems'
+import { useTabAgentMenuLaunch } from '../../agent/launch-menu/use-tab-agent-menu-launch'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { useNewTabAgentMenuRows } from '../../agent/launch-menu/use-new-tab-agent-menu-rows'
 import type { AgentDetectionTarget } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
