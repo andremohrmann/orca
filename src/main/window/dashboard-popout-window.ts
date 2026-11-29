@@ -33,6 +33,8 @@ const DEFAULT_WIDTH = 960
 const DEFAULT_HEIGHT = 720
 const DASHBOARD_POPOUT_PARTITION = 'orca-dashboard-popout'
 
+type DashboardPopoutOptions = { getKeybindings?: () => KeybindingOverrides | undefined }
+
 // Reuse the companion window across Pop Out requests.
 let dashboardPopoutWindow: BrowserWindow | null = null
 
@@ -121,9 +123,11 @@ function showAndMaximizeDashboardPopout(window: BrowserWindow): void {
  */
 export function createOrFocusDashboardPopout(
   nativeSettings: NativeSettingsProjection | null,
-  view?: AgentDashboardView,
-  options: { getKeybindings?: () => KeybindingOverrides | undefined } = {}
+  viewOrOptions?: AgentDashboardView | DashboardPopoutOptions,
+  options: DashboardPopoutOptions = {}
 ): BrowserWindow {
+  const view = typeof viewOrOptions === 'string' ? viewOrOptions : undefined
+  const zoomOptions = typeof viewOrOptions === 'object' ? viewOrOptions : options
   if (dashboardPopoutWindow && !dashboardPopoutWindow.isDestroyed()) {
     if (dashboardPopoutWindow.webContents.isCrashed()) {
       dashboardPopoutWindow.webContents.reload()
@@ -171,7 +175,7 @@ export function createOrFocusDashboardPopout(
     }
   })
   const opacityState = getDashboardPopoutOpacityState(nativeSettings)
-  if (opacityState.supported) {
+  if (opacityState.supported && opacityState.opacity !== 1) {
     window.setOpacity(opacityState.opacity)
   }
   installPrivilegedWindowNavigationPolicy(window.webContents)
@@ -210,7 +214,7 @@ export function createOrFocusDashboardPopout(
       window.webContents.send('ui:appMenuPaste')
     }
   })
-  installCompanionWindowZoom(window, options.getKeybindings)
+  installCompanionWindowZoom(window, zoomOptions.getKeybindings)
 
   window.once('ready-to-show', () => {
     showAndMaximizeDashboardPopout(window)
