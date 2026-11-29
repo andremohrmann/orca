@@ -50,6 +50,10 @@ export function isPendingTeamRestart(status: UpdateStatus): boolean {
 
 // Typed preflight context keeps UI routing independent of error-text matching.
 export class ReleaseFeedPreflightError extends Error {
+  static manifestUnavailable(message: string): ReleaseFeedPreflightError {
+    return new ReleaseFeedPreflightError('manifest-unavailable', 'default', message)
+  }
+
   constructor(
     readonly reason: ReleaseFeedPreflightFailure,
     readonly releaseChannel: UpdateCheckVariant,

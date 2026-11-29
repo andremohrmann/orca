@@ -11,6 +11,7 @@ import { ReleaseFeedPreflightError, type CheckFailureSource } from '../lifecycle
 import { releaseSelectionPolicy, usesCustomReleaseFeed } from './updater-release-policy'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { UpdaterInstallExecution } from '../lifecycle/updater-install-execution'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 
 export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
   protected clearPrereleaseFallbackContextIfSettled(): void {
@@ -206,11 +207,7 @@ export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
       releaseTagsResult.unavailableReason === 'manifest' &&
       !includePrerelease
     ) {
-      throw new ReleaseFeedPreflightError(
-        'manifest-unavailable',
-        'default',
-        'Unable to find latest version on GitHub'
-      )
+      throw ReleaseFeedPreflightError.manifestUnavailable('Unable to find latest version on GitHub')
     }
     if (isPerfCheck || minimumVersion) {
       if (releaseTagsResult.state === 'no-newer') {
@@ -247,9 +244,7 @@ export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
       return 'not-available'
     }
     if (!stableTag) {
-      throw new ReleaseFeedPreflightError(
-        'manifest-unavailable',
-        'default',
+      throw ReleaseFeedPreflightError.manifestUnavailable(
         'Unable to resolve a ready stable release on GitHub'
       )
     }
@@ -291,7 +286,7 @@ export abstract class UpdaterReleaseFeed extends UpdaterInstallExecution {
       `[updater] prerelease manifest missing for ${primaryTag}; retrying once against ${url}`
     )
     const autoUpdater = this.getAutoUpdater()
-    autoUpdater.setFeedURL({ provider: 'generic', url })
+    autoUpdater.setFeedURL(getGenericUpdateFeedOptions(url))
     this.userInitiatedCheck = Boolean(userInitiated)
     this.backgroundCheckLaunchPending = !userInitiated
     this.armUpdateCheckStallTimer(attemptId)
