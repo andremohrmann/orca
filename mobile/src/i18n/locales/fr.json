@@ -18,7 +18,10 @@
       "title": "Comptes",
       "useReset": "Utiliser une réinitialisation",
       "pairingInvalidMessage": "Appairez de nouveau ce téléphone avec votre ordinateur pour voir ses comptes.",
-      "weeklyWindow": "7 j"
+      "weeklyWindow": "7 j",
+      "signedOut": "Déconnecté",
+      "addAccount": "Ajouter un compte",
+      "signIn": "Se connecter"
     },
     "claude": {
       "usageSignInLabel": "Se reconnecter",
@@ -29,6 +32,31 @@
     },
     "usage": {
       "percentLeft": "{{value}} % restant"
+    },
+    "hostSignIn": {
+      "errors": {
+        "ownerSilent": "L’appareil à l’origine de cette connexion ne répond plus.",
+        "superseded": "Un changement de compte sur cet hôte a interrompu la connexion. Relancez-la.",
+        "noPrompt": "La commande de connexion du serveur n’a affiché aucun lien de connexion en une minute. Mettez à jour Orca sur le serveur, puis réessayez.",
+        "failed": "Échec de la connexion. Réessayez."
+      },
+      "starting": "Démarrage de la connexion sur {{host}}…",
+      "copied": "Copié",
+      "copyLink": "Copier le lien",
+      "continue": "Continuer",
+      "copyCode": "Copier le code",
+      "signingIn": "Connexion…",
+      "tryAgain": "Réessayer",
+      "titleClaude": "Se connecter à Claude",
+      "titleCodex": "Se connecter à Codex",
+      "savedOn": "Enregistré sur {{host}}",
+      "newCode": "Obtenir un nouveau code",
+      "openPage": "Ouvrir la page de connexion",
+      "pasteStep": "Coller le code",
+      "codePlaceholder": "Code de la page",
+      "enterCodeStep": "Saisir ce code",
+      "waitingForPage": "En attente de la fin sur la page",
+      "signedInAs": "Connecté en tant que {{email}}"
     }
   },
   "agentHistory": {
@@ -440,7 +468,10 @@
       "modelFallback": "Claude a changé de modèle : {{from}} → {{to}}.",
       "signIn": "Se connecter",
       "signInHint": "Ouvre un terminal sur l’ordinateur qui exécute ce chat",
-      "forkedFrom": "Branche créée à partir de"
+      "forkedFrom": "Branche créée à partir de",
+      "notSignedIn": "{{agent}} n’est pas connecté.",
+      "signInAccountHint": "Reconnecte ce compte sur l’ordinateur qui exécute ce chat",
+      "signedInSendAgain": "Connecté. Renvoyez votre message."
     },
     "ciResultLine": {
       "failingLead": "CI en échec sur",
@@ -1166,12 +1197,14 @@
         "finishOnPage": "Terminez sur la page qui s’est ouverte",
         "needsAuth": "Connexion requise",
         "needsAuthAfterSend": "Connexion requise. Envoyez un message pour vous connecter ici.",
-        "off": "Désactivé",
+        "disabled": "Désactivé",
         "pending": "Connexion…",
         "tools_many": "{{count}} outils",
         "tools_one": "{{count}} outil",
         "tools_other": "{{count}} outils",
-        "waitingForSignIn": "En attente de connexion…"
+        "waitingForSignIn": "En attente de connexion…",
+        "orcaRemoved": "Supprimé : redémarre au prochain message",
+        "orcaChanged": "Modifié : redémarre au prochain message"
       },
       "source": {
         "project": "Projet",
@@ -1204,7 +1237,8 @@
         "needsAuth_many": "{{count}} connexions requises"
       },
       "pasteHint": "Lorsque le navigateur arrive sur une page qui ne se charge pas, copiez son adresse et collez-la ici.",
-      "manage": "Gérer les serveurs MCP"
+      "manage": "Gérer les serveurs MCP",
+      "stillFailing": "Échoue toujours après la reconnexion."
     },
     "agentMessage": {
       "open": "Ouvrir {{name}}",
@@ -1466,7 +1500,7 @@
       "pairingTemporarilyUnavailable": "Appairage temporairement indisponible",
       "unlockHint": "Déverrouillez votre téléphone, puis touchez pour réessayer.",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} en activité",
-      "tapToPairAgain": "Touchez pour appairer à nouveau votre ordinateur."
+      "tapToPairAgain": "Touchez pour appairer à nouveau"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Vérification de la compatibilité de l'hôte"
@@ -1486,7 +1520,10 @@
       "connectHint": "Ajoutez votre site Jira dans Orca sur votre ordinateur, sous Paramètres → Intégrations, puis revérifiez.",
       "connectOnDesktop": "Connecter Jira sur votre ordinateur",
       "credentialUnreadable": "Les identifiants Jira sont enregistrés mais illisibles : {{credentialError}}",
-      "updateDesktop": "Mettre à jour Orca sur cet hôte"
+      "updateDesktop": "Mettre à jour Orca sur cet hôte",
+      "connectTitle": "Connecter votre compte Jira",
+      "connectMessage": "Parcourez vos tickets Jira assignés et commencez à travailler directement depuis Tâches.",
+      "connect": "Connecter Jira"
     },
     "markdownBlocks": {
       "copyCode": "Copier le code",
@@ -1768,7 +1805,9 @@
         "permissionAcceptEditsDescription": "Approuve les modifications et commandes de fichiers ; demande pour le reste",
         "permissionAutoDescription": "Examine les demandes d’approbation pour vous",
         "permissionFullAccessCodexDescription": "Ne demande jamais ; peut modifier n’importe quel fichier et utiliser le réseau",
-        "permissionFullAccessDescription": "Ne demande jamais avant les modifications ou les commandes"
+        "permissionFullAccessDescription": "Ne demande jamais avant les modifications ou les commandes",
+        "permissionAgentSettings": "Paramètres de {{agent}}",
+        "permissionFromAgentSettings": "{{mode}}, d’après les paramètres de {{agent}}"
       },
       "goal": {
         "sentAsGoal": "Envoyé comme objectif"
@@ -2102,7 +2141,9 @@
       "loading": "Chargement des fichiers…",
       "loadFailed": "Impossible de charger les fichiers",
       "title": "Fichiers",
-      "truncatedList": "{{worktreeLabel}} - 5 000 premiers éléments affichés"
+      "truncatedList": "{{worktreeLabel}} - 5 000 premiers éléments affichés",
+      "more": "Plus",
+      "newEntry": "Nouveau"
     },
     "fileExplorerRow": {
       "fileUnavailable": "{{name}} indisponible sur mobile",
@@ -2117,7 +2158,28 @@
     },
     "fileExplorerRowActions": {
       "copyName": "Copier le nom",
-      "copyRelativePath": "Copier le chemin relatif"
+      "copyRelativePath": "Copier le chemin relatif",
+      "newFile": "Nouveau fichier",
+      "newFolder": "Nouveau dossier",
+      "rename": "Renommer",
+      "duplicate": "Dupliquer",
+      "create": "Créer",
+      "fileName": "Nom du fichier",
+      "folderName": "Nom du dossier",
+      "deleteTitle": "Supprimer {{name}} ?",
+      "deleteFileDetail": "Le fichier sera supprimé définitivement. Cette action est irréversible.",
+      "deleteFolderDetail": "Le dossier et son contenu seront supprimés définitivement. Cette action est irréversible.",
+      "duplicateFailed": "Impossible de dupliquer {{name}}. {{reason}}",
+      "duplicateUnconfirmed": "La copie est peut-être incomplète. Vérifiez-la et réessayez.",
+      "deleteFailed": "Impossible de supprimer {{name}}. {{reason}}",
+      "deleteUnconfirmed": "Il est toujours là. Vérifiez le dossier et réessayez.",
+      "renameFailed": "Impossible de renommer {{name}}. {{reason}}",
+      "newFileFailed": "Impossible de créer le fichier. {{reason}}",
+      "newFolderFailed": "Impossible de créer le dossier. {{reason}}",
+      "share": "Partager",
+      "shareFailed": "Impossible de partager {{name}}",
+      "shareTooLarge": "Les fichiers de plus de 256 Mo ne peuvent pas être partagés depuis le téléphone",
+      "shareHostOutdated": "Mettez à jour Orca là où ce workspace s’exécute pour partager des fichiers"
     },
     "fileMarkdownPreview": {
       "copyLoadedSource": "Copier le code source Markdown chargé",
@@ -3240,7 +3302,7 @@
       "collapse": "Réduire"
     },
     "nativeChatCliFork": {
-      "resumeInNewCli": "Reprendre dans une nouvelle CLI"
+      "continueInTerminal": "Continuer dans le terminal"
     },
     "nativeChatFloatingControls": {
       "scrollToLatest": "Faire défiler jusqu'au dernier message"
@@ -3796,6 +3858,18 @@
       "terminalTitle": "Texte du terminal",
       "pointsAndColumns": "{{points}} · {{count}} colonnes",
       "moreTerminal": "Autres paramètres du terminal"
+    },
+    "terminalChatContinuation": {
+      "busy": "Un autre chat ou terminal est en cours d'ouverture. Patientez, puis réessayez.",
+      "continueInChat": "Continuer dans le chat",
+      "failed": "Impossible de continuer dans le chat. {{detail}}",
+      "failedAfterClose": "Impossible de continuer dans le chat. {{detail}} La conversation se trouve dans l'historique des agents.",
+      "otherJob": "{{process}} est en cours d'exécution dans ce terminal. Quittez-le, puis continuez dans le chat.",
+      "terminalChanged": "Ce terminal a changé pendant qu'Orca le vérifiait. Réessayez.",
+      "tryAgain": "Réessayez.",
+      "unavailable": "Les chats {{agent}} ne sont pas disponibles sur cet ordinateur.",
+      "uncheckable": "Orca n'a pas pu vérifier ce qui s'exécute dans ce terminal. Réessayez.",
+      "unconfirmed": "Orca n'a pas pu confirmer l'ouverture du chat. Vérifiez vos onglets avant de réessayer."
     }
   },
   "settings": {
@@ -3957,9 +4031,6 @@
       "title": "Voix",
       "toggleMode": "Bascule",
       "updateFailed": "Impossible de mettre à jour"
-    },
-    "agents": {
-      "permissionOwnAll": "Paramètres propres aux agents"
     },
     "voiceTranscribeOn": {
       "heading": "Transcrire sur",
@@ -4402,6 +4473,9 @@
       "agentCouldNotStart": "Impossible de démarrer {{label}}. Vérifiez la commande de l’agent dans les Paramètres et réessayez.",
       "agentFailedToStart": "Le démarrage de {{label}} a échoué. Vérifiez la commande de l’agent dans les Paramètres et réessayez.",
       "agentReportedError": "{{label}} a signalé une erreur.",
+      "antigravityInvalidEvents": "Antigravity a renvoyé des événements JSON invalides.",
+      "antigravityInvalidResult": "Antigravity a renvoyé un résultat invalide.",
+      "antigravityNoFinalResult": "Antigravity n’a renvoyé aucun résultat final.",
       "chatNameAgentUnsupported": "Choisissez un agent de nommage des chats pris en charge pour cette action dans Paramètres -> Chat -> Noms des chats. Agents pris en charge : {{agents}}, ou « Commande personnalisée ».",
       "chatNameCustomCommandEmpty": "La commande personnalisée est vide. Ajoutez-en une dans Paramètres -> Chat -> Noms des chats.",
       "cliFailed": "La commande CLI de {{label}} a échoué avec le code {{exitCode}}.",
@@ -5067,6 +5141,16 @@
     },
     "worktreeCreateRetry": {
       "createFailed": "Échec de la création de l'espace de travail"
+    },
+    "jiraConnect": {
+      "title": "Connecter Jira",
+      "siteUrl": "votre-equipe.atlassian.net",
+      "email": "E-mail Atlassian",
+      "apiToken": "Jeton d’API",
+      "storageHint": "Votre jeton est stocké sur cet hôte, chiffré si son système le permet.",
+      "createToken": "Créer un jeton d’API",
+      "failed": "Échec de la connexion",
+      "serverNeedsUpdate": "Ce serveur doit d’abord être mis à jour vers une version récente d’Orca. Connectez plutôt Jira depuis Orca sur ordinateur."
     }
   },
   "terminal": {
@@ -5229,7 +5313,7 @@
       "started": "Démarré",
       "trigger": "Déclenchement",
       "output": "Sortie",
-      "noOutput": "Aucun contenu de sortie disponible.",
+      "noOutput": "Aucune sortie disponible.",
       "loadingRuns": "Chargement des exécutions…",
       "loading": "Chargement…",
       "hourly": "Toutes les heures",
@@ -7415,6 +7499,7 @@
     "workspacesCount": "{{count}} espaces de travail",
     "workspacesAllButCount": "Tous sauf {{count}}",
     "headerMissing": "Renseignez {{header}} pour ajouter ce serveur.",
-    "servers": "Serveurs"
+    "servers": "Serveurs",
+    "unreadable": "La connexion ou la clé enregistrée ne peut pas être ouverte. Reconnectez-vous."
   }
 }
