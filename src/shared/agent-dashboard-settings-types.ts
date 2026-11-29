@@ -1,3 +1,4 @@
+import type { GlobalSettingsBase } from './settings/global-settings-base'
 import type { AgentDashboardLiveLayout } from './agent-dashboard-live-layout'
 import type { AgentDashboardView } from './agent-dashboard-view'
 import type { AgentDashboardMode } from './ui-chrome/ui-chrome-types'
@@ -16,3 +17,5 @@ export type AgentDashboardSettings = {
   /** Includes stale quiet agents as a fourth Agent Dashboard column. */
   experimentalAgentDashboardShowIdle?: boolean
 }
+
+export type DashboardExtendedSettingsBase = GlobalSettingsBase & AgentDashboardSettings
