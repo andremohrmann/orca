@@ -101,10 +101,6 @@ function Merge-CustomBranch {
     [string]$BranchName,
     [string]$UpstreamRef
   )
-  # .gitattributes names this driver for global-settings-base.ts, but the driver command itself
-  # lives in local git config (never checked in, since it's a path git must trust), so every
-  # fresh checkout — including CI's — has to register it before merging.
-  & git config merge.global-settings-base.driver 'node config/scripts/merge-global-settings-base.mjs %O %A %B'
   $remoteParts = $UpstreamRef.Split('/')
   $remoteName = if ($remoteParts.Length -gt 1) { $remoteParts[0] } else { 'origin' }
   if ($remoteParts.Length -gt 1) {
