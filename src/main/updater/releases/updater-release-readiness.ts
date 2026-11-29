@@ -1,6 +1,8 @@
 import { net } from 'electron'
 import { parse } from 'yaml'
 import { getReleaseDownloadBaseUrl } from '../../../shared/update-feed-info'
+import { WINDOWS_ARM64_UPDATE_CHANNEL } from '../../../shared/updater/release-channel'
+import { isWindowsArm64 } from '../../windows-arm64'
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -20,6 +22,9 @@ function getPlatformManifestName(): string {
   if (process.platform === 'linux') {
     // Match electron-updater getChannelFilePrefix(): non-x64 Linux appends -${arch}.
     return process.arch === 'x64' ? 'latest-linux.yml' : `latest-linux-${process.arch}.yml`
+  }
+  if (isWindowsArm64()) {
+    return `${WINDOWS_ARM64_UPDATE_CHANNEL}.yml`
   }
   return 'latest.yml'
 }

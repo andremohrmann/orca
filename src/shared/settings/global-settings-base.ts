@@ -35,16 +35,8 @@ import type { NewTabMenuSettings } from '../new-tab-menu/new-tab-menu-layout'
 import type { UiLanguageSettings } from '../i18n/ui-language-settings'
 import type { ChatDeleteSettings } from '../agent-session/chat-deletion/orca-chat-delete'
 import type { AgentDashboardSettings } from '../agent-dashboard-settings-types'
-import type { StatusBarMemorySettings } from '../diagnostics/status-bar-memory-settings'
-
-type DesktopWindowSettings = {
-  /** Windows-only: close (X) hides to tray instead of quitting; the tray icon is always present regardless. */
-  minimizeToTrayOnClose?: boolean
-  /** macOS: toggles the additive menu-bar entry (Orca survives last-window close); doesn't change Dock behavior. */
-  showMenuBarIcon?: boolean
-  /** Linux: disables titlebar dragging and keeps only the close button. */
-  linuxTilingWindowMode?: boolean
-}
+import type { AntigravityAccountSwitchSettings } from '../agent-accounts/antigravity/antigravity-account-switch-settings'
+import type { FloatingWorkspaceRolloutSettings } from './floating-workspace-settings-types'
 
 /** Settings groups owned by their feature modules and composed into GlobalSettings. */
 export type GlobalSettingsBase = AntigravityChatAuthSettings &
@@ -85,4 +77,5 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   UiLanguageSettings &
   ChatDeleteSettings &
   AgentDashboardSettings &
-  StatusBarMemorySettings
+  AntigravityAccountSwitchSettings &
+  FloatingWorkspaceRolloutSettings
