@@ -39,7 +39,6 @@ $customContentConflictAllowlist = @(
   'src/shared/update-feed-info.ts',
   'src/shared/update-feed-info.test.ts',
   'src/renderer/src/components/dashboard/terminal-preview/AgentTerminalPreview.tsx',
-  'src/renderer/src/components/dashboard-popout/AgentTerminalPreview.test.tsx',
   'src/renderer/src/components/standalone-terminal/rendering/preview-terminal-links.ts',
   'src/renderer/src/components/standalone-terminal/input/preview-terminal-paste.ts'
 )
@@ -391,9 +390,6 @@ if (!$SkipValidation) {
     'src/main/ipc/dashboard-popout.test.ts',
     'src/main/window/dashboard-popout-window.test.ts',
     'src/main/window/clipboard/clipboard-ipc-sender-trust.test.ts',
-    'src/renderer/src/components/dashboard-popout/AgentTerminalPreview.test.tsx',
-    'src/renderer/src/components/dashboard-popout/AgentTerminalPreviewRemote.test.tsx',
-    'src/renderer/src/components/dashboard-popout/AgentTerminalPreviewFitResync.test.tsx',
     'src/renderer/src/components/dashboard-popout/preview-remote-terminal-session.test.ts',
     'src/renderer/src/components/dashboard-popout/preview-grid-claim.test.ts',
     'src/renderer/src/components/dashboard-popout/preview-terminal-fit.test.ts',

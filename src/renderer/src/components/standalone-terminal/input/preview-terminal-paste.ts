@@ -90,7 +90,7 @@ export function createPreviewClipboardPaster(deps: {
     }
     const links = deps.getTerminalLinks()
     await pasteTerminalClipboard({
-      readClipboardText: window.api.ui.readClipboardText,
+      readClipboardContent: window.api.ui.readClipboardPasteContent,
       saveClipboardImageAsTempFile: window.api.ui.saveClipboardImageAsTempFile,
       pasteText,
       connectionId: parseAppSshPtyId(deps.ptyId)?.connectionId ?? null,
