@@ -18,6 +18,8 @@ import type {
   getProjectRuntimeShellMenuMode,
   resolveWindowsPowerShellImplementationSetting
 } from '../model/use-tab-bar-runtime-model'
+import { useTabCreateMenuOpenBodyFlag } from './use-tab-create-menu-body-flag'
+
 export function useTabBarCreateMenuController({
   worktreeId,
   resolvedGroupId,
@@ -65,6 +67,7 @@ export function useTabBarCreateMenuController({
 }): TabBarCreateMenuController {
   // Why: <webview> clicks are out-of-process, so Radix's document-pointerdown outside-click check misses them; use window blur.
   const [newTabMenuOpen, setNewTabMenuOpen] = useState(false)
+  useTabCreateMenuOpenBodyFlag(newTabMenuOpen)
   // Only whether the search holds a query: the search keeps its own text, so a keystroke that
   // leaves this unchanged doesn't re-render the tab bar and rebuild its agent menu.
   const [createMenuHasQuery, setCreateMenuHasQuery] = useState(false)
