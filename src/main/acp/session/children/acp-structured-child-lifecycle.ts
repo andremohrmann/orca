@@ -26,6 +26,7 @@ import { windDownAcpTurn } from '../../turns/acp-structured-stop'
 import { AcpAgentExitedError } from '../../transport/acp-errors'
 import { AgentSessionStartEndings } from '../../../native-chat/agent-session-wire/startup/structured-agent-session-start-failure'
 import { acpRefusedStart, acpStartFailure } from '../start/acp-startup-outcome'
+import { acpPoisonedSessionRow } from '../start/acp-session-reopen-failure'
 
 /** An agent that never ran names its missing CLI or folder; any other end while starting is its exit. */
 function acpStartupEndFailure(session: AcpStructuredChild): SubmissionRejectionFact {
@@ -76,13 +77,13 @@ export class AcpStructuredChildren {
       (pending() || lane.hasPendingDiagnostic(input.clientMessageId))
   }
 
-  stopAfterFailure(sessionId: string, reason: string): void {
+  stopAfterFailure(sessionId: string, reason: string): Promise<boolean> {
     const session = this.sessions.get(sessionId)
     // An ending already under way (agent exit, requested close) keeps its own attribution.
     if (session && !session.ended && !session.closeRequested) {
       session.failureClose ??= reason
     }
-    void this.stop(sessionId, false).catch((error: unknown) => {
+    return this.stop(sessionId, false).catch((error: unknown) => {
       const logger = neverThrowingStructuredAgentSessionLogger(
         this.deps.logger ?? createStructuredAgentSessionLogger()
       )
@@ -91,6 +92,7 @@ export class AcpStructuredChildren {
         sessionId,
         error
       })
+      return false
     })
   }
 
@@ -103,7 +105,31 @@ export class AcpStructuredChildren {
       const interrupted = { state: 'interrupted' as const, completedAt: this.now() }
       closeAcpSessionJournal(session, reason, new Error(reason), interrupted)
     }
-    this.stopAfterFailure(sessionId, reason)
+    void this.stopAfterFailure(sessionId, reason)
+  }
+
+  /** Close a child ignoring steer cancellation; held steers return only once exit is proven. */
+  recycleAfterCancelTimeout(sessionId: string, reason: string): void {
+    const session = this.sessions.get(sessionId)
+    if (!session || !isAcpReadySession(session)) {
+      return
+    }
+    if (
+      session.ended ||
+      session.closeRequested ||
+      session.failureClose !== null ||
+      session.journalClosed !== null
+    ) {
+      session.turns.steerCancel.clear()
+      return
+    }
+    session.closeRequested = true
+    void this.stopAfterFailure(sessionId, reason).then((proven) => {
+      if (!proven && !session.ended && session.journalClosed === null) {
+        session.turns.steerCancel.clear()
+        closeAcpSessionJournal(session, reason, new Error(reason))
+      }
+    })
   }
 
   /** Requires root exit; reports unproven descendant cleanup separately. */
@@ -156,7 +182,17 @@ export class AcpStructuredChildren {
 
   private async stopSession(sessionId: string, requested: boolean): Promise<boolean> {
     const session = this.sessions.get(sessionId)
-    if (!session || session.ended) {
+    if (!session) {
+      return true
+    }
+    while (session.resumeCursorWrite) {
+      const pending = session.resumeCursorWrite
+      await pending
+      if (session.resumeCursorWrite === pending) {
+        break
+      }
+    }
+    if (session.ended) {
       return true
     }
     if (!isAcpReadySession(session)) {
@@ -267,13 +303,17 @@ export class AcpStructuredChildren {
       return
     }
     if (session.resumed && session.spec.dialect.replacesPoisonedSession?.(error)) {
-      this.poisonedProviderSessions.set(session.lane.translator.providerSessionId, true)
+      const providerSessionId = session.lane.translator.providerSessionId
+      this.poisonedProviderSessions.set(providerSessionId, true)
+      session.lane.apply([acpPoisonedSessionRow(providerSessionId)])
     }
     const reason = `${session.spec.agent} ACP connection closed: ${error.message || error.name}`
     // Record the cause first: publishing the close can re-enter cleanup through a refused write.
     session.failureClose ??= reason
+    // Exit is unproven on transport loss; never auto-requeue held steers ahead of a live child.
+    session.turns.steerCancel.clear()
     closeAcpSessionJournal(session, reason, error)
-    this.stopAfterFailure(session.sessionId, reason)
+    void this.stopAfterFailure(session.sessionId, reason)
   }
 
   private stopGraceMs(): number {

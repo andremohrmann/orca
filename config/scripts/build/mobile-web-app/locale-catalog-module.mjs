@@ -1,3 +1,4 @@
+import { basename } from 'node:path'
 import { readFile } from 'node:fs/promises'
 
 export function localeCatalogModule(catalog) {
@@ -46,4 +47,17 @@ export const localeCatalogPlugin = {
       })
     )
   }
+}
+
+const LOCALE_CATALOG_INPUT = /(^|\/)src\/i18n\/locales\/[^/]+\.json$/
+
+export function localeCatalogOutputs(metafile) {
+  return new Set(
+    Object.entries(metafile.outputs)
+      .filter(([, output]) => {
+        const inputs = Object.keys(output.inputs ?? {})
+        return inputs.length > 0 && inputs.every((input) => LOCALE_CATALOG_INPUT.test(input))
+      })
+      .map(([output]) => basename(output))
+  )
 }

@@ -25,6 +25,17 @@ import {
 
 const ICON_CLASS = 'size-4'
 
+export type TabBarStaticCreateMenuActions = Pick<
+  TabBarProps,
+  | 'newTabMenuSurface'
+  | 'onNewTerminalTab'
+  | 'onNewTerminalWithShell'
+  | 'onNewBrowserTab'
+  | 'onNewSimulatorTab'
+  | 'onNewFileTab'
+  | 'onOpenFileTab'
+>
+
 export function TabBarStaticCreateMenu({
   groupId,
   terminalOnly,
@@ -40,7 +51,7 @@ export function TabBarStaticCreateMenu({
   onNewWarpTab,
   queueNewActiveTerminalFocusAfterNewTabMenuClose
 }: {
-  props: TabBarProps
+  props: TabBarStaticCreateMenuActions
   groupId: string
   terminalOnly: boolean
   mobileEmulatorEnabled: boolean

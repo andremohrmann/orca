@@ -1,3 +1,4 @@
+import type { AgentSessionHostStatusPresentation } from '../../../shared/agent-session/view/agent-session-host-status-rows'
 import type { AgentSessionAccountKind } from '../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionContextUsage } from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type { AgentSessionUsageLimit } from '../../../shared/agent-session/failures/agent-session-usage-limit'
@@ -189,6 +190,10 @@ export type AcpDialect = {
   /** Calls still running at a prompt's end were backgrounded, and the agent later resumes work
    *  unprompted to report them; that work arrives with no open turn. */
   reactiveWakeups?: true
+  /** Resumes with its own explicit turn on background exit (guarded by Orca's fallback wake). */
+  wakesOnBackgroundExit?: true
+  /** Older releases than `version` run, but the chat warns with `notice`. */
+  outdatedBelow?: { version: string; notice: AgentSessionHostStatusPresentation }
   /** Normalize before reading tools: rawOutput.stdout and rawOutput.exitCode. */
   normalizeToolUpdate?(update: ToolCallUpdate): ToolCallUpdate
   toolName?(update: ToolCallUpdate): string | undefined
@@ -239,6 +244,8 @@ export type AcpDialect = {
   sessionLostNotice?(notice: string): boolean
   /** A session loss on a resumed session proves the saved provider session cannot be resumed again. */
   replacesPoisonedSession?(error: Error): boolean
+  /** Some failed turns only make the conversation unusable if it was resumed. */
+  sessionLossNeedsResume?(error: Error): boolean
   /** Rejects a config-option value the agent reported (e.g. an internal display enum); returns reason. */
   invalidOptionValue?(key: string, value: string): string | undefined
   /** The agent refused to reopen this session from `cwd` because it keeps it in another folder. */
