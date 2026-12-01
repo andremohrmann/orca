@@ -6,7 +6,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
-import { localeCatalogPlugin } from './locale-catalog-module.mjs'
+import { localeCatalogPlugin, localeCatalogOutputs } from './locale-catalog-module.mjs'
 import {
   MOBILE_WEB_BUNDLE_ENTRYPOINT,
   contentAssetName,
@@ -26,6 +26,7 @@ import {
   routePathnameFromKey
 } from '../../mobile-web-app/mobile-web-app-route-manifest.mjs'
 import { MOBILE_WEB_PAGE_ROUTES } from './mobile-web-page-routes.mjs'
+import { readMobileIosMinimum } from './mobile-web-ios-minimum.mjs'
 import { reactNativeSvgWebPlugin } from './react-native-svg-web-plugin.mjs'
 import { packageBuildPlugin } from './one-package-build-plugin.mjs'
 import {
@@ -71,7 +72,6 @@ export const MOBILE_WEB_APP_SHIMS = [
     appliesTo: (options) => options.loader?.['.js'] === 'jsx'
   },
   {
-    // RN code assumes a Hermes/Metro `global`; the browser only has `globalThis`.
     name: 'global-as-globalthis',
     appliesTo: (options) => options.define?.global === 'globalThis'
   },
@@ -288,6 +288,8 @@ export function mobileWebAppBuildOptions(
     chunkNames: '[hash]',
     // Pinned rather than defaulted, so the entry is found by name and not by elimination.
     entryNames: ENTRY_CHUNK_NAME,
+    // Not an ios target: esbuild would turn \p{} literals into a new RegExp per call. verify holds
+    // the output to app.json's iOS minimum instead.
     target: ['es2022'],
     // Keep ESM tree shaking when a dependency also requires the same package.
     mainFields: ['browser', 'module', 'main'],
@@ -351,6 +353,8 @@ export function mobileWebAppBuildOptions(
       'process.env.NODE_ENV': '"production"',
       'process.env.EXPO_OS': '"web"',
       'process.env.EXPO_ROUTER_IMPORT_MODE': '"sync"',
+      // Named on the page an older iPhone gets instead of the app.
+      'process.env.ORCA_IOS_MINIMUM': JSON.stringify(readMobileIosMinimum()),
       // Only a switch asked for: an off build stays byte-identical, and its switch reads off.
       ...turnedOnDarkBuildDefines()
     }
@@ -463,7 +467,6 @@ export async function mobileWebAppModuleClosure(entryModules, { absWorkingDir } 
 }
 
 // One lazily imported chunk per UI language; the page fetches only the active one after init.
-const LOCALE_CATALOG_INPUT = /(^|\/)src\/i18n\/locales\/[^/]+\.json$/
 const localeCatalogDir = join(mobileDir, 'src', 'i18n', 'locales')
 
 // The same catalogs as JSON for the host to serve one at a time, to shells that skip the chunks;
@@ -488,17 +491,6 @@ export async function readLocaleCatalogs(directory = localeCatalogDir) {
         byteLength: bytes.byteLength
       }
     })
-  )
-}
-
-function localeCatalogOutputs(metafile) {
-  return new Set(
-    Object.entries(metafile.outputs)
-      .filter(([, output]) => {
-        const inputs = Object.keys(output.inputs ?? {})
-        return inputs.length > 0 && inputs.every((input) => LOCALE_CATALOG_INPUT.test(input))
-      })
-      .map(([output]) => basename(output))
   )
 }
 
@@ -579,6 +571,8 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
       (total, path) => total + (renamed.get(basename(path))?.bytes.byteLength ?? 0),
       0
     ),
+    // The scripts that run before any route, which old phones must still run to hear they are too old.
+    entryStaticAssets: [...closure].map((path) => `assets/${renamed.get(basename(path)).name}`),
     chunkCount: pageScriptCount(result.metafile),
     routeKeys: routes.map((route) => route.key),
     routeChunks: routeChunkNames(result.metafile, routes, renamed)
@@ -619,7 +613,8 @@ export async function buildMobileWebAppBundle({
   const [
     desktopVersion,
     protocolWindow,
-    { script, chunks, images, catalogChunks, entryStaticBytes, chunkCount, routeChunks, routeKeys },
+    // scriptFacts: entryStaticBytes, entryStaticAssets, chunkCount and routeChunks, returned as they are.
+    { script, chunks, images, catalogChunks, routeKeys, ...scriptFacts },
     catalogs,
     scrollbarStyle
   ] = await Promise.all([
@@ -674,10 +669,8 @@ export async function buildMobileWebAppBundle({
   return {
     manifest,
     outDir,
-    routeChunks,
     routeKeys,
-    entryStaticBytes,
-    chunkCount,
+    ...scriptFacts,
     // Everything the routes import that is not a script, which is the rest of the asset budget.
     imageCount: images.length,
     catalogChunkCount: catalogChunks.length,

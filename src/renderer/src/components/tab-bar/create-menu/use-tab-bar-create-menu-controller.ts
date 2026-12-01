@@ -1,28 +1,28 @@
-import type { TabBarCreateMenuController } from './tab-bar-create-menu-contract'
-
+import { launchWarpTab } from '@/lib/launch-warp-tab'
+import { useCallback, useMemo, useState } from 'react'
 import { useAgentLaunchPickerInventorySource } from '../../agent/use-agent-launch-picker-inventory'
 import type { AgentPickerEntry } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { launchWarpTab } from '@/lib/launch-warp-tab'
 import type { WindowsTerminalCapabilities } from '@/runtime/hosts/capabilities/windows-terminal-capabilities'
 import { useTabAgentMenuLaunch } from '../../agent/launch-menu/use-tab-agent-menu-launch'
 import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { useNewTabAgentMenuRows } from '../../agent/launch-menu/use-new-tab-agent-menu-rows'
-import type { AgentDetectionTarget } from '@/lib/agent-session/launch/inventory/useDetectedAgents'
+import { useAgentDetectionTargetForWorktree } from '@/lib/agent-session/launch/inventory/useAgentDetectionTarget'
 import type { TabAgentLaunchOption } from '../create-entry/tab-agent-launch-options'
 import { buildTabCreateMenuOptions, type TabCreateMenuOption } from './tab-create-menu-options'
 import { resolveWindowsShellLaunchTarget } from './windows-shell-launch'
-import { createNewTabMenuTerminalFocusController } from '../new-tab-menu-terminal-focus'
 import { buildWindowsShellMenuEntries } from './tab-bar-windows-shell-options'
 import type {
   getProjectRuntimeShellMenuMode,
   resolveWindowsPowerShellImplementationSetting
 } from '../model/use-tab-bar-runtime-model'
-import { useTabCreateMenuOpenBodyFlag } from './use-tab-create-menu-body-flag'
+import type { TabBarCreateMenuController } from './tab-bar-create-menu-contract'
+import type { TabBarCreateMenuShell } from './use-tab-bar-create-menu-shell'
+import { usePluginNewFileMenuOptions } from './use-plugin-new-file-menu-options'
 
 export function useTabBarCreateMenuController({
   worktreeId,
   resolvedGroupId,
+  newTabMenuOpen,
   terminalOnly,
   showAgentLaunchItems = true,
   mobileEmulatorEnabled,
@@ -33,17 +33,20 @@ export function useTabBarCreateMenuController({
   projectRuntimeShellMenuMode,
   defaultWindowsShell,
   defaultWindowsPowerShellImplementation,
-  agentDetectionTarget,
   windowsTerminalCapabilities,
   onNewTerminalTab,
   onNewTerminalWithShell,
   onNewBrowserTab,
   onNewSimulatorTab,
   onNewFileTab,
-  onOpenFileTab
+  onOpenFileTab,
+  queueNewActiveTerminalFocusAfterNewTabMenuClose,
+  queueTerminalTabFocusAfterNewTabMenuClose,
+  queueFocusAfterNewTabMenuClose
 }: {
   worktreeId: string
   resolvedGroupId: string
+  newTabMenuOpen: boolean
   terminalOnly: boolean
   showAgentLaunchItems?: boolean
   mobileEmulatorEnabled: boolean
@@ -56,7 +59,6 @@ export function useTabBarCreateMenuController({
   defaultWindowsPowerShellImplementation: ReturnType<
     typeof resolveWindowsPowerShellImplementationSetting
   >
-  agentDetectionTarget: AgentDetectionTarget | undefined
   windowsTerminalCapabilities: WindowsTerminalCapabilities
   onNewTerminalTab: () => void
   onNewTerminalWithShell?: (shell: string) => void
@@ -64,17 +66,27 @@ export function useTabBarCreateMenuController({
   onNewSimulatorTab?: () => void
   onNewFileTab?: () => void
   onOpenFileTab?: () => void
-}): TabBarCreateMenuController {
-  // Why: <webview> clicks are out-of-process, so Radix's document-pointerdown outside-click check misses them; use window blur.
-  const [newTabMenuOpen, setNewTabMenuOpen] = useState(false)
-  useTabCreateMenuOpenBodyFlag(newTabMenuOpen)
+} & Pick<
+  TabBarCreateMenuShell,
+  | 'queueNewActiveTerminalFocusAfterNewTabMenuClose'
+  | 'queueTerminalTabFocusAfterNewTabMenuClose'
+  | 'queueFocusAfterNewTabMenuClose'
+>): TabBarCreateMenuController {
   // Only whether the search holds a query: the search keeps its own text, so a keystroke that
-  // leaves this unchanged doesn't re-render the tab bar and rebuild its agent menu.
+  // leaves this unchanged doesn't re-render the menu body and rebuild its agent menu.
   const [createMenuHasQuery, setCreateMenuHasQuery] = useState(false)
   const setCreateMenuQuery = useCallback(
     (query: string) => setCreateMenuHasQuery(query.trim().length > 0),
     []
   )
+  const [prevNewTabMenuOpen, setPrevNewTabMenuOpen] = useState(newTabMenuOpen)
+  if (prevNewTabMenuOpen !== newTabMenuOpen) {
+    setPrevNewTabMenuOpen(newTabMenuOpen)
+    if (!newTabMenuOpen) {
+      setCreateMenuHasQuery(false)
+    }
+  }
+  const agentDetectionTarget = useAgentDetectionTargetForWorktree(worktreeId)
   const agentMenu = useNewTabAgentMenuRows(
     worktreeId,
     newTabMenuOpen && showAgentLaunchItems,
@@ -89,12 +101,6 @@ export function useTabBarCreateMenuController({
     newTabMenuOpen && showAgentLaunchItems,
     selectedPickerAgent
   )
-  const [terminalFocusController] = useState(createNewTabMenuTerminalFocusController)
-  const queueNewActiveTerminalFocusAfterNewTabMenuClose =
-    terminalFocusController.queueNewActiveTerminalFocusAfterClose
-  const queueTerminalTabFocusAfterNewTabMenuClose =
-    terminalFocusController.queueTerminalTabFocusAfterClose
-  const queueFocusAfterNewTabMenuClose = terminalFocusController.queueFocusAfterClose
   const windowsShellEntries = useMemo(() => {
     return buildWindowsShellMenuEntries({
       showWindowsShellMenu,
@@ -112,7 +118,7 @@ export function useTabBarCreateMenuController({
     windowsTerminalCapabilities.gitBashAvailable,
     windowsTerminalCapabilities.wslAvailable
   ])
-  const createMenuOptions = useMemo(
+  const baseCreateMenuOptions = useMemo(
     () =>
       buildTabCreateMenuOptions({
         terminalOnly,
@@ -139,7 +145,7 @@ export function useTabBarCreateMenuController({
       workspaceHasSimulatorTab
     ]
   )
-  const handleSelectCreateMenuOption = (option: TabCreateMenuOption): void => {
+  const handleBaseSelectCreateMenuOption = (option: TabCreateMenuOption): void => {
     switch (option.kind) {
       case 'new-warp':
         return launchWarpTab(worktreeId, resolvedGroupId, queueTerminalTabFocusAfterNewTabMenuClose)
@@ -176,6 +182,11 @@ export function useTabBarCreateMenuController({
       case 'new-plugin-file': // usePluginNewFileMenuOptions handles these first.
     }
   }
+  const pluginCreateMenu = usePluginNewFileMenuOptions(
+    baseCreateMenuOptions,
+    handleBaseSelectCreateMenuOption,
+    resolvedGroupId
+  )
   const launchAgentRow = useTabAgentMenuLaunch({
     worktreeId,
     groupId: resolvedGroupId,
@@ -193,46 +204,17 @@ export function useTabBarCreateMenuController({
     }
     return false
   }
-  const clearPendingNewTabMenuFocusOnUnmount = useCallback(
-    (node: HTMLDivElement | null): void => {
-      if (node === null) {
-        terminalFocusController.clearPendingFocus()
-      }
-    },
-    [terminalFocusController]
-  )
-  useEffect(() => {
-    if (!newTabMenuOpen) {
-      return
-    }
-    const dismiss = (): void => setNewTabMenuOpen(false)
-    window.addEventListener('blur', dismiss)
-    return () => window.removeEventListener('blur', dismiss)
-  }, [newTabMenuOpen])
-  const [prevNewTabMenuOpen, setPrevNewTabMenuOpen] = useState(newTabMenuOpen)
-  if (prevNewTabMenuOpen !== newTabMenuOpen) {
-    setPrevNewTabMenuOpen(newTabMenuOpen)
-    if (!newTabMenuOpen) {
-      setCreateMenuHasQuery(false)
-    }
-  }
+
   return {
     agentMenu,
     agentPickerInventory,
     selectPickerAgent,
     launchAgentRow,
-    newTabMenuOpen,
-    setNewTabMenuOpen,
     setCreateMenuQuery,
-    createMenuOptions,
+    createMenuOptions: pluginCreateMenu.menuOptions,
     windowsShellEntries,
-    handleSelectCreateMenuOption,
+    handleSelectCreateMenuOption: pluginCreateMenu.onSelectMenuOption,
     launchAgentFromNewTabEntry,
-    runPendingNewTabMenuFocusAfterClose: terminalFocusController.runPendingFocusAfterClose,
-    clearPendingNewTabMenuFocusOnUnmount: clearPendingNewTabMenuFocusOnUnmount,
-    queueNewActiveTerminalFocusAfterNewTabMenuClose,
-    queueTerminalTabFocusAfterNewTabMenuClose,
-    queueFocusAfterNewTabMenuClose,
     showStaticCreateMenuItems: !createMenuHasQuery
   }
 }
