@@ -1,3 +1,4 @@
+import { getForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import { Terminal, type ITheme } from '@xterm/xterm'
 import type { DashboardCardTerminalInput } from '../../../../shared/agent-status/presentation/dashboard-snapshot'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
@@ -45,7 +46,7 @@ export function ensurePreviewTerminal(args: {
         terminalInput: args.terminalInput,
         macOptionIsMeta: args.macOptionIsMeta,
         theme: args.theme,
-        themeMode: args.themeMode,
+        appearance: { mode: args.themeMode, forcedColors: getForcedColorsPalette() !== null },
         cols: clampPreviewTerminalGrid(args.snap.cols ?? FALLBACK_COLS, 2, 500),
         rows: clampPreviewTerminalGrid(args.snap.rows ?? FALLBACK_ROWS, 2, 200),
         scrollback: PREVIEW_SCROLLBACK_BUFFER_ROWS
