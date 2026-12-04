@@ -3,7 +3,6 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { getNewWorktreeCardStyleSearchEntry } from './new-worktree-card-style-search-entry'
 import { getAppRailSearchEntry } from '../../app-rail/app-rail-search-entry'
 import { getActivityCenterSearchEntry } from '../../activity/settings/activity-center-search-entry'
 import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemeral-vms-search'
@@ -232,7 +231,14 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
           )
         ]
       },
-      newWorktreeCardStyle: getNewWorktreeCardStyleSearchEntry(),
+      accountSwitching: {
+        title: translate('accounts.experiment.title', 'Account order and auto-switching'),
+        description: translate(
+          'accounts.experiment.description',
+          'Reorder saved accounts and opt in to automatic switching.'
+        ),
+        keywords: []
+      },
       appRail: getAppRailSearchEntry(),
       activityCenter: getActivityCenterSearchEntry(),
       ephemeralVms: getEphemeralVmsSearchEntry()
@@ -271,15 +277,11 @@ const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
 )
 
 export function getExperimentalPaneSearchEntries(
-  optInOnlyVisibility: OptInOnlyExperimentVisibility,
-  worktreeCardStyleInSettings = false
+  optInOnlyVisibility: OptInOnlyExperimentVisibility
 ): SettingsSearchEntry[] {
   return [
     ...getAvailableExperimentalSearchEntries().flatMap(([key, entry]) =>
-      (isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key]) ||
-      (key === 'newWorktreeCardStyle' && !worktreeCardStyleInSettings)
-        ? []
-        : [entry]
+      isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key] ? [] : [entry]
     ),
     // Index WSL toggles only on Windows desktops that expose them.
     ...(typeof window !== 'undefined' && window.api?.runtimeEnvironments?.wslHosts
