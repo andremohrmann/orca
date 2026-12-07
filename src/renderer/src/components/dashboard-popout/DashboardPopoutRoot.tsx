@@ -1,3 +1,4 @@
+import { AgentDashboardSettingsMenu } from '../dashboard/settings/AgentDashboardSettingsMenu'
 import { useEffect, useState } from 'react'
 import { useAppMenuPaste } from '@/hooks/clipboard/menu/useAppMenuPaste'
 import { useAppMenuSelectionActions } from '@/hooks/app-commands/useAppMenuSelectionActions'
@@ -37,7 +38,12 @@ export function DashboardPopoutRoot(_props: DashboardPopoutRootProps): React.JSX
       key={view}
       snapshot={snapshot}
       initialView={view}
-      headerActions={<DashboardPopoutOpacityControl />}
+      headerActions={
+        <>
+          <DashboardPopoutOpacityControl />
+          <AgentDashboardSettingsMenu />
+        </>
+      }
     />
   )
 }

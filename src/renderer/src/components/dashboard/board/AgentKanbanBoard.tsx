@@ -64,7 +64,7 @@ type AgentKanbanBoardProps = {
    *  pop-out relies on its native window controls, so it omits this. */
   onClose?: () => void
   onBrowserForeground?: () => void
-  /** In-window settings controls; the pop-out renderer has no store to drive them. */
+  /** Board settings controls; the pop-out's store writes them through settings IPC. */
   headerActions?: React.ReactNode
 }
 
