@@ -1,6 +1,6 @@
 import { createDashboardBoardProjection } from './agent-board-projection'
 import { dashboardCardIndex } from '../snapshot/dashboard-card-changes'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Columns3, Grid2X2, XIcon } from 'lucide-react'
 import {
   DASHBOARD_BUCKET_ORDER,
@@ -26,6 +26,8 @@ import {
 import './agent-board-transitions.css'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
+import { DashboardPopoutViewContext } from '../../dashboard-popout/DashboardPopoutViewProvider'
+import { DashboardPopoutOpacityControl } from '../../dashboard-popout/DashboardPopoutOpacityControl'
 import { AgentLiveGrid } from '../../dashboard-popout/AgentLiveGrid'
 import { DashboardUsageBar } from '../../dashboard-popout/DashboardUsageBar'
 import type { WorkspaceStatus } from '../../../../../shared/worktree/types'
@@ -69,7 +71,27 @@ type AgentKanbanBoardProps = {
 }
 
 /** Share snapshot-fed status columns across pop-out and in-window hosts with injected routing and sizing. */
-export function AgentKanbanBoard({
+export function AgentKanbanBoard(props: AgentKanbanBoardProps): React.JSX.Element {
+  const popoutView = useContext(DashboardPopoutViewContext)
+  if (popoutView === null) {
+    return <DashboardBoard {...props} />
+  }
+  return (
+    <DashboardBoard
+      {...props}
+      key={popoutView}
+      initialView={popoutView}
+      headerActions={
+        <>
+          <DashboardPopoutOpacityControl />
+          {props.headerActions}
+        </>
+      }
+    />
+  )
+}
+
+function DashboardBoard({
   snapshot,
   initialView = 'board',
   containerClassName = 'h-screen w-screen',

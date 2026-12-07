@@ -123,7 +123,7 @@ function WorkspaceBoardToolbarButton({
             variant={workspaceBoardOpen || workspaceBoardDragPreviewOpen ? 'secondary' : 'ghost'}
             size="icon-xs"
             type="button"
-            aria-label={t('auto.components.sidebar.SidebarToolbar.49f62c5665', 'All worktrees')}
+            aria-label={t('auto.components.sidebar.SidebarToolbar.49f62c5665', 'Workspace board')}
             aria-pressed={workspaceBoardOpen}
             data-workspace-board-trigger=""
             data-workspace-board-preview={workspaceBoardDragPreviewOpen ? 'true' : undefined}
@@ -138,8 +138,8 @@ function WorkspaceBoardToolbarButton({
         {boardLabelSuppressed ? null : (
           <TooltipContent side="top" sideOffset={4}>
             {workspaceBoardOpen
-              ? t('dashboardPopout.workspaceBoard.close', 'Close workspace board')
-              : t('dashboardPopout.workspaceBoard.open', 'Workspace board')}
+              ? t('auto.components.sidebar.SidebarToolbar.a30e34eb5c', 'Close workspace board')
+              : t('auto.components.sidebar.SidebarToolbar.49f62c5665', 'Workspace board')}
           </TooltipContent>
         )}
       </Tooltip>

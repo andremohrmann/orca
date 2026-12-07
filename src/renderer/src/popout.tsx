@@ -4,6 +4,7 @@ import './diagnostics/react-commits/react-commit-cascade-observer'
 import './assets/main.css'
 
 import { StrictMode, useEffect } from 'react'
+import { DashboardPopoutViewProvider } from './components/dashboard-popout/DashboardPopoutViewProvider'
 import { DashboardPopoutRoot } from './components/dashboard-popout/DashboardPopoutRoot'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { installRendererCrashDiagnostics } from './diagnostics/crash-reporting/crash-diagnostics'
@@ -115,7 +116,9 @@ function PopoutRoot(): React.JSX.Element {
         'The dashboard could not finish rendering. Retry to remount it, or reopen it.'
       )}
     >
-      <DashboardPopoutRoot view={requestedView} />
+      <DashboardPopoutViewProvider requestedView={requestedView}>
+        <DashboardPopoutRoot />
+      </DashboardPopoutViewProvider>
     </RecoverableRenderErrorBoundary>
   )
 }
