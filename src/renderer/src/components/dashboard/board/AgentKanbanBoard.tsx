@@ -120,12 +120,16 @@ function DashboardBoard({
     query,
     filters
   )
+  const liveCards = useMemo(
+    () => snapshot.cards.filter((card) => !card.hiddenFromLiveView),
+    [snapshot.cards]
+  )
   const filteredCards = useMemo(
     () =>
-      (view === 'live' ? snapshot.cards : visibleCards).filter((card) =>
+      (view === 'live' ? liveCards : visibleCards).filter((card) =>
         matchesDashboardCard(card, query.trim().toLowerCase(), filters)
       ),
-    [view, snapshot.cards, visibleCards, query, filters]
+    [view, liveCards, visibleCards, query, filters]
   )
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -229,7 +233,7 @@ function DashboardBoard({
           <h1 className="text-[13px] font-semibold">{t('dashboardPopout.title', 'Agents')}</h1>
           <span className="text-[11px] text-muted-foreground">
             {t('dashboardPopout.total', '{{count}} total', {
-              count: view === 'live' ? snapshot.cards.length : visibleCards.length
+              count: view === 'live' ? liveCards.length : visibleCards.length
             })}
           </span>
           <div
@@ -311,8 +315,7 @@ function DashboardBoard({
         ) : (
           <>
             <AgentDashboardToolbar
-              cards={snapshot.cards}
-              filterOptions={snapshot.filterOptions}
+              cards={liveCards}
               filteredCount={filteredCards.length}
               query={query}
               onQueryChange={setQuery}
@@ -332,7 +335,7 @@ function DashboardBoard({
           </>
         )}
         <AgentTerminalDialog
-          card={dialogCard}
+          card={view === 'live' && dialogCard?.hiddenFromLiveView ? null : dialogCard}
           onOpenChange={handleDialogOpenChange}
           onReveal={onRevealAgent}
           onBrowserForeground={onBrowserForeground}

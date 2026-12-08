@@ -29,7 +29,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { structuralValuesEqualIgnoringUndefined as equal } from '../../../../../shared/collections/structural-value-equality'
 import {
   dashboardSnapshotReuseInputs,
-  type DashboardSnapshotReuse,
+  type DashboardSnapshotOptions,
   type DashboardWorkspaceBuild
 } from './dashboard-snapshot-reuse'
 
@@ -67,11 +67,7 @@ export type DashboardSnapshotInput = DashboardSnapshotState & { chatNames: Struc
 export function buildDashboardSnapshot(
   state: DashboardSnapshotInput,
   now: number,
-  options: {
-    includeCardDetails?: boolean
-    includeFilterOptions?: boolean
-    reuse?: DashboardSnapshotReuse
-  } = {},
+  options: DashboardSnapshotOptions = {},
   t?: Translate
 ): DashboardSnapshot {
   const reuse = options.reuse
@@ -79,6 +75,7 @@ export function buildDashboardSnapshot(
   const clientHost = readDashboardClientHost()
   const inputs = [
     ...dashboardSnapshotReuseInputs(state),
+    options.liveViewVisibility,
     options.includeCardDetails,
     options.includeFilterOptions,
     t,
@@ -201,6 +198,9 @@ export function buildDashboardSnapshot(
         paneTitlesByTabId
       })
       repoIconsByRepoId[workspace.projectId] = workspace.repoIcon
+      if (options.liveViewVisibility && !options.liveViewVisibility(workspace, card)) {
+        card.hiddenFromLiveView = true
+      }
       cards.push(card)
       nextRows.set(row.paneKey, { row, status, activationStatus, card })
     }

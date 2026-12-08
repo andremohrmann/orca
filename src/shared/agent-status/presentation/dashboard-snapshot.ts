@@ -88,6 +88,7 @@ export type DashboardWorkspace = {
 }
 
 export type DashboardCard = {
+  hiddenFromLiveView?: true
   /** Stable identity for React keys. */
   paneKey: string
   /** Live preview PTY; null does not imply that the agent's destination is closed. */

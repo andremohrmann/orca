@@ -1,5 +1,9 @@
+import { createDashboardLiveViewVisibilitySelector } from './dashboard-live-view-visibility'
 import { useMemo, useRef } from 'react'
-import { useRuntimeStatusByEnvironmentId } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+import {
+  useAppStoreWithHostStatuses,
+  useRuntimeStatusByEnvironmentId
+} from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store/index'
 import { recomputeOn } from '@/lib/recompute-on'
 import { readLiveRuntimePaneTitlesRecord } from '@/store/keyed-subscriptions/live-tab-title-store'
@@ -16,6 +20,8 @@ import {
 
 /** Build in-window snapshots from the store; pop-out windows instead receive the bridge’s serialized version of the same builder. */
 export function useLiveDashboardSnapshot(): DashboardSnapshot {
+  const selectVisibility = useMemo(createDashboardLiveViewVisibilitySelector, [])
+  const liveViewVisibility = useAppStoreWithHostStatuses(selectVisibility)
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const tabsByWorktree = useAppStore((s) => s.tabsByWorktree)
@@ -120,10 +126,11 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
           agentLaunchConfigByPaneKey: useAppStore.getState().agentLaunchConfigByPaneKey
         },
         Date.now(),
-        { reuse: reuse.current }
+        { reuse: reuse.current, liveViewVisibility }
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
+      liveViewVisibility,
       repos,
       worktreesByRepo,
       tabsByWorktree,

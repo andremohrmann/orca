@@ -15,7 +15,7 @@ import {
   toSshExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import { folderWorkspaceToWorktree } from '../../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { getFolderWorkspaceWorktree } from '../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { getHostDisplayLabelOverrides } from '../../../../../shared/execution-host/host-setting-overrides'
 import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
@@ -142,7 +142,7 @@ export function collectActiveDashboardWorkspaces(
     (state.projectGroups ?? []).map((projectGroup) => [projectGroup.id, projectGroup])
   )
   for (const folderWorkspace of state.folderWorkspaces ?? []) {
-    const worktree = folderWorkspaceToWorktree(folderWorkspace)
+    const worktree = getFolderWorkspaceWorktree(folderWorkspace)
     if (folderWorkspace.isArchived || seenWorkspaceIds.has(worktree.id)) {
       continue
     }
