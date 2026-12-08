@@ -1,0 +1,18 @@
+name: Cross-version checks for pull requests
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pr.yml'
+      - '.github/workflows/unit-tests.yml'
+      - 'tests/e2e/cross-version-wire/**'
+      - 'src/shared/remote-runtime/**'
+      - 'src/shared/workspace/**'
+      - 'src/shared/worktree/**'
+
+permissions:
+  contents: read
+
+jobs:
+  cross-version-wire:
+    uses: ./.github/workflows/unit-tests.yml
