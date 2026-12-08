@@ -1,3 +1,4 @@
+import type { DashboardLiveViewVisibility } from './dashboard-live-view-visibility'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces,
@@ -92,4 +93,11 @@ export function dashboardSnapshotReuseInputs(state: DashboardSnapshotInput): unk
     state.activeWorktreeId,
     state.activeWorkspaceExecutionHostId
   ]
+}
+
+export type DashboardSnapshotOptions = {
+  liveViewVisibility?: DashboardLiveViewVisibility
+  includeCardDetails?: boolean
+  includeFilterOptions?: boolean
+  reuse?: DashboardSnapshotReuse
 }

@@ -1,4 +1,5 @@
-import { WARP_TAB_CREATE_OPTION } from './tab-create-menu-options'
+import { useTranslate } from '@/i18n/use-translate'
+import { warpTabCreateOption } from './tab-create-menu-options'
 import React from 'react'
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { ProjectedAgentMenuItems } from '../../agent/launch-menu/AgentMenuItems'
@@ -106,6 +107,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
   sharedBot,
   botGroup
 }: TabBarNewTabMenuBodyProps): React.JSX.Element {
+  const t = useTranslate()
   const createMenu = useTabBarCreateMenuController({
     worktreeId,
     resolvedGroupId,
@@ -211,7 +213,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
           showMobileEmulatorIntroCallout={showMobileEmulatorIntroCallout}
           windowsShellEntries={windowsShellEntries}
           shellLaunchTarget={shellLaunchTarget}
-          onNewWarpTab={() => handleSelectCreateMenuOption(WARP_TAB_CREATE_OPTION)}
+          onNewWarpTab={() => handleSelectCreateMenuOption(warpTabCreateOption(t))}
           queueNewActiveTerminalFocusAfterNewTabMenuClose={
             queueNewActiveTerminalFocusAfterNewTabMenuClose
           }

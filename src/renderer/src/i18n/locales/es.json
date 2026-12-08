@@ -7334,8 +7334,8 @@
         },
         "SidebarToolbar": {
           "87d0064026": "El tablero de espacios de trabajo se movió a la barra inferior",
-          "a30e34eb5c": "Cerrar todos los worktrees",
-          "49f62c5665": "Todos los worktrees"
+          "a30e34eb5c": "Cerrar tablero de espacios de trabajo",
+          "49f62c5665": "Tablero de espacios de trabajo"
         },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Ocultar rama predeterminada",

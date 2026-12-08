@@ -1,3 +1,4 @@
+import { createDashboardLiveViewVisibilitySelector } from '../snapshot/dashboard-live-view-visibility'
 import { useEffect } from 'react'
 import { useAppStore } from '@/store/index'
 import {
@@ -93,7 +94,11 @@ export function dashboardSnapshotInputsChanged(
 }
 
 /** Keep subscription outside the effect to avoid react-doctor’s cleanup false positive; callers must invoke the returned disposer. */
-export function watchSnapshotInputs(onChanged: () => void): () => void {
+export function watchSnapshotInputs(
+  onChanged: () => void,
+  selectVisibility = createDashboardLiveViewVisibilitySelector()
+): () => void {
+  let visibility = selectVisibility(useAppStore.getState(), readRuntimeStatuses())
   const stopNames = subscribeStructuredChatTabNames(onChanged)
   const stopLiveTitles = liveTabTitleStoreFor(useAppStore).subscribeAny((_ids, source) => {
     if (source === 'live') {
@@ -103,7 +108,13 @@ export function watchSnapshotInputs(onChanged: () => void): () => void {
   const unsubscribeStore = subscribeAppStoreWithStatuses(
     (state, previousState, statuses, previousStatuses) => {
       // Why: unrelated high-frequency store writes must not rebuild a cross-worktree snapshot.
-      if (statuses !== previousStatuses || dashboardSnapshotInputsChanged(state, previousState)) {
+      const next = selectVisibility(state, statuses)
+      if (
+        visibility !== next ||
+        statuses !== previousStatuses ||
+        dashboardSnapshotInputsChanged(state, previousState)
+      ) {
+        visibility = next
         onChanged()
       }
     }
@@ -162,6 +173,7 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
     let disposed = false
     let unsubscribeStore: (() => void) | null = null
     let trailingTimer: ReturnType<typeof setTimeout> | null = null
+    const selectVisibility = createDashboardLiveViewVisibilitySelector()
     const reuse = createDashboardSnapshotReuse()
     let lastPublishAt = 0
     let lastPublishedRepoIcons: Record<string, RepoIcon | null> | null = null
@@ -178,7 +190,7 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
           chatNames: getStructuredChatTabNames()
         },
         lastPublishAt,
-        { reuse }
+        { reuse, liveViewVisibility: selectVisibility(state, readRuntimeStatuses()) }
       )
       const icons = snapshot.repoIconsByRepoId ?? {}
       if (!withIcons && repoIconsUnchanged(icons, lastPublishedRepoIcons)) {
@@ -222,7 +234,7 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
       open = next
       if (open) {
         if (!unsubscribeStore) {
-          const stopInputs = watchSnapshotInputs(publishThrottled)
+          const stopInputs = watchSnapshotInputs(publishThrottled, selectVisibility)
           const stopStatuses = useAppStore.getState().subscribeAgentStatusChanges((changes) => {
             if (
               changes.some(

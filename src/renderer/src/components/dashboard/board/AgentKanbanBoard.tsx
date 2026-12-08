@@ -24,7 +24,6 @@ import {
   type DashboardFilters
 } from './agent-board-filtering'
 import './agent-board-transitions.css'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { AgentLiveGrid } from '../../dashboard-popout/AgentLiveGrid'
@@ -99,12 +98,16 @@ export function AgentKanbanBoard({
     query,
     filters
   )
+  const liveCards = useMemo(
+    () => snapshot.cards.filter((card) => !card.hiddenFromLiveView),
+    [snapshot.cards]
+  )
   const filteredCards = useMemo(
     () =>
-      (view === 'live' ? snapshot.cards : visibleCards).filter((card) =>
+      (view === 'live' ? liveCards : visibleCards).filter((card) =>
         matchesDashboardCard(card, query.trim().toLowerCase(), filters)
       ),
-    [view, snapshot.cards, visibleCards, query, filters]
+    [view, liveCards, visibleCards, query, filters]
   )
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -207,14 +210,14 @@ export function AgentKanbanBoard({
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
           <h1 className="text-[13px] font-semibold">{t('dashboardPopout.title', 'Agents')}</h1>
           <span className="text-[11px] text-muted-foreground">
-            {translate('dashboardPopout.total', '{{count}} total', {
-              count: view === 'live' ? snapshot.cards.length : visibleCards.length
+            {t('dashboardPopout.total', '{{count}} total', {
+              count: view === 'live' ? liveCards.length : visibleCards.length
             })}
           </span>
           <div
             className="flex items-center gap-0.5 rounded-md border border-border p-0.5"
             role="group"
-            aria-label={translate('dashboardPopout.view.label', 'Dashboard view')}
+            aria-label={t('dashboardPopout.view.label', 'Dashboard view')}
           >
             <Button
               type="button"
@@ -225,7 +228,7 @@ export function AgentKanbanBoard({
               onClick={() => handleViewChange('board')}
             >
               <Columns3 className="size-3" />
-              {translate('dashboardPopout.view.board', 'Dashboard')}
+              {t('dashboardPopout.view.board', 'Dashboard')}
             </Button>
             <Button
               type="button"
@@ -236,7 +239,7 @@ export function AgentKanbanBoard({
               onClick={() => handleViewChange('live')}
             >
               <Grid2X2 className="size-3" />
-              {translate('dashboardPopout.view.live', 'Live view')}
+              {t('dashboardPopout.view.live', 'Live view')}
             </Button>
           </div>
           {headerActions || onClose ? (
@@ -290,8 +293,7 @@ export function AgentKanbanBoard({
         ) : (
           <>
             <AgentDashboardToolbar
-              cards={snapshot.cards}
-              filterOptions={snapshot.filterOptions}
+              cards={liveCards}
               filteredCount={filteredCards.length}
               query={query}
               onQueryChange={setQuery}
@@ -311,7 +313,7 @@ export function AgentKanbanBoard({
           </>
         )}
         <AgentTerminalDialog
-          card={dialogCard}
+          card={view === 'live' && dialogCard?.hiddenFromLiveView ? null : dialogCard}
           onOpenChange={handleDialogOpenChange}
           onReveal={onRevealAgent}
           onBrowserForeground={onBrowserForeground}

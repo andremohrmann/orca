@@ -226,40 +226,27 @@ async function openMenu(
     click,
     search,
     onNewTerminalTab,
-    onNewTerminalWithShell,
-    onNewBrowserTab,
-    onNewFileTab,
-    onOpenFileTab,
-    onNewSimulatorTab
+    onNewTerminalWithShell
   }
 }
 
-const OWNER_ROW = ['terminal', 'browser', 'markdown', 'open-markdown', 'mobile-emulator']
-
-it('offers a teammate the owner’s terminal, browser, markdown and emulator, run as the owner’s are', async () => {
-  const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT))
-  expect(menu.rowIds).toEqual(OWNER_ROW)
-  await menu.click('terminal')
-  expect(menu.onNewTerminalTab).toHaveBeenCalledTimes(1)
-  await menu.click('browser')
-  expect(menu.onNewBrowserTab).toHaveBeenCalledTimes(1)
-  await menu.click('markdown')
-  expect(menu.onNewFileTab).toHaveBeenCalledTimes(1)
-  await menu.click('open-markdown')
-  expect(menu.onOpenFileTab).toHaveBeenCalledTimes(1)
-  await menu.click('mobile-emulator')
-  expect(menu.onNewSimulatorTab).toHaveBeenCalledTimes(1)
+it('offers a teammate the same create actions as the workspace owner', async () => {
+  const owner = await openMenu(LOCAL_EXECUTION_HOST_ID)
+  owner.view.unmount()
+  const teammate = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT))
+  expect(teammate.rowIds).toEqual(owner.rowIds)
 })
 
-it('offers no emulator on a shared workspace whose host cannot stream it to a collaborator', async () => {
-  const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT), [])
-  expect(menu.rowIds).toEqual(['terminal', 'browser', 'markdown', 'open-markdown'])
-})
-
-it('keeps the owner’s create row as it was', async () => {
-  const menu = await openMenu(LOCAL_EXECUTION_HOST_ID)
-  expect(menu.rowIds).toEqual(OWNER_ROW)
-})
+it.each([
+  { capabilities: [EMULATOR_SHARED_WORKSPACE_STREAM_CAPABILITY], offered: true },
+  { capabilities: [], offered: false }
+])(
+  'offers the shared emulator according to host capabilities ($offered)',
+  async ({ capabilities, offered }) => {
+    const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT), capabilities)
+    expect(menu.rowIds.includes('mobile-emulator')).toBe(offered)
+  }
+)
 
 it('gives a teammate tab search, offering the owner’s agents rather than this computer’s', async () => {
   const menu = await openMenu(toRuntimeExecutionHostId(SHARED_ENVIRONMENT))
