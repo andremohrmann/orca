@@ -25,10 +25,10 @@ const ICON_CLASS = 'size-4'
 
 export type TabBarStaticCreateMenuActions = Pick<
   TabBarProps,
-  | 'worktreeId'
   | 'newTabMenuSurface'
   | 'onNewTerminalTab'
   | 'onNewTerminalWithShell'
+  | 'worktreeId'
   | 'onNewBrowserTab'
   | 'onNewSimulatorTab'
   | 'onNewFileTab'

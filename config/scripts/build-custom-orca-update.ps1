@@ -15,7 +15,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $env:ORCA_BACKGROUND_LAUNCH = '1'
-$customWorkflowAllowlist = @(
+# These fork-owned workflows share names with unrelated upstream workflows.
+$crossVersionWorkflows = @(
+  '.github/workflows/pr.yml',
+  '.github/workflows/unit-tests.yml'
+)
+$customWorkflowAllowlist = $crossVersionWorkflows + @(
   '.github/workflows/custom-windows-update.yml',
   '.github/workflows/pr-test-loc.yml',
   '.github/workflows/custom-fork-candidate.yml'
@@ -25,7 +30,7 @@ $customWorkflowAllowlist = @(
 # purpose: upstream edits these files too, and silently discarding an upstream fix is worse than a
 # merge that stops and asks a human to reconcile it by hand.
 #
-$customContentConflictAllowlist = @(
+$customContentConflictAllowlist = $crossVersionWorkflows + @(
   'config/update-feed-defaults.json',
   'config/dev-app-update.yml',
   'src/shared/update-feed-info.ts',
@@ -218,7 +223,7 @@ function Resolve-DeletedWorkflowMergeConflicts {
   $workflowConflicts = @(
     $conflicts | Where-Object {
       $_.StartsWith('.github/workflows/') -and
-      $_ -ne '.github/workflows/custom-windows-update.yml' -and
+      $customWorkflowAllowlist -notcontains $_ -and
       !(git ls-files --unmerged -- $_ | Select-String -Pattern '^[0-9]+ [0-9a-f]+ 2\s')
     }
   )
