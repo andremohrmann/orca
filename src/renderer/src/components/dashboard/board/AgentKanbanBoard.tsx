@@ -13,6 +13,8 @@ import {
 import type { AgentDashboardView } from '../../../../../shared/agent-dashboard-view'
 import type { AgentSubjectReadIntent } from '@/attention/agent-subject-read-actions'
 import { cn } from '@/lib/class-names'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { keyTokenFromInput } from '../../../../../shared/keybindings/input-key-identities'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { AgentKanbanColumn } from '../../dashboard-popout/AgentKanbanColumn'
@@ -144,10 +146,9 @@ function DashboardBoard({
 
   useEffect(() => {
     const handleSearchShortcut = (event: KeyboardEvent): void => {
-      const usesPlatformModifier = navigator.userAgent.includes('Mac')
-        ? event.metaKey
-        : event.ctrlKey
-      if (!usesPlatformModifier || event.key.toLowerCase() !== 'k') {
+      const platform = getShortcutPlatform()
+      const usesPlatformModifier = platform === 'darwin' ? event.metaKey : event.ctrlKey
+      if (!usesPlatformModifier || event.altKey || keyTokenFromInput(event, platform) !== 'K') {
         return
       }
       if (

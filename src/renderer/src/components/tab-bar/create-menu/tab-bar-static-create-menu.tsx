@@ -14,7 +14,10 @@ import { isMacOs } from '../model/use-tab-bar-runtime-model'
 import type { TabBarCreateMenuController } from './tab-bar-create-menu-contract'
 import type { TabBarProps } from '../tab-bar-props'
 import { TabBarCreateRow } from './TabBarCreateRow'
-import { NEW_TAB_MENU_LAYOUT_SETTING } from '../../../../../shared/new-tab-menu/new-tab-menu-layout'
+import {
+  NEW_TAB_MENU_LAYOUT_SETTING,
+  type NewTabMenuSurface
+} from '../../../../../shared/new-tab-menu/new-tab-menu-layout'
 import {
   CREATE_ROW_MOBILE_EMULATOR_ID,
   CREATE_ROW_TERMINAL_ID,
@@ -25,7 +28,6 @@ const ICON_CLASS = 'size-4'
 
 export type TabBarStaticCreateMenuActions = Pick<
   TabBarProps,
-  | 'newTabMenuSurface'
   | 'onNewTerminalTab'
   | 'onNewTerminalWithShell'
   | 'worktreeId'
@@ -33,7 +35,10 @@ export type TabBarStaticCreateMenuActions = Pick<
   | 'onNewSimulatorTab'
   | 'onNewFileTab'
   | 'onOpenFileTab'
->
+> & {
+  /** Which + menu this is; the floating panel leads with Markdown and keeps its own layout. */
+  newTabMenuSurface?: NewTabMenuSurface
+}
 
 export function TabBarStaticCreateMenu({
   groupId,
