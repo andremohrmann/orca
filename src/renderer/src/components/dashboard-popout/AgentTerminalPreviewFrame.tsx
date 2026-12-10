@@ -4,6 +4,24 @@ import { cn } from '@/lib/class-names'
 import { terminalPreviewUnavailableMessage } from '../dashboard/terminal-preview/terminal-preview-unavailable-message'
 import type { usePreviewTerminalTextMode } from './use-preview-terminal-text-mode'
 
+function renderPreviewText(text: string): ReactNode {
+  const parts: ReactNode[] = []
+  let start = 0
+  for (const match of text.matchAll(/^[ \t]*(?:─{3,}|_{3,}|━{3,}|═{3,}|-{3,}|={3,})$/gmu)) {
+    parts.push(
+      text.slice(start, match.index),
+      <span
+        key={match.index}
+        className="inline-block max-w-full overflow-hidden align-bottom whitespace-pre"
+      >
+        {match[0]}
+      </span>
+    )
+    start = match.index + match[0].length
+  }
+  return parts.length ? [...parts, text.slice(start)] : text
+}
+
 export function AgentTerminalPreviewFrame({
   className,
   containerRef,
@@ -68,7 +86,7 @@ export function AgentTerminalPreviewFrame({
             color: terminalTheme?.foreground
           }}
         >
-          {text}
+          {renderPreviewText(text ?? '')}
         </pre>
       ) : null}
       <div
