@@ -43,7 +43,8 @@ function isPreviewLinkActivation(event: MouseEvent): boolean {
 function previewLinkDeps(
   terminal: Terminal,
   links: DashboardCardTerminalLinks,
-  pathExistsCache: TerminalPathExistsCache
+  pathExistsCache: TerminalPathExistsCache,
+  linkTooltip: HTMLElement
 ): LinkHandlerDeps {
   return {
     worktreeId: links.worktreeId,
@@ -55,9 +56,9 @@ function previewLinkDeps(
     runtimeEnvironmentId: links.runtimeEnvironmentId ?? null,
     managerRef: {
       current: {
-        getPanes: () => [{ id: 1, terminal }]
+        getPanes: () => [{ id: 1, terminal, linkTooltip }]
       }
-    } as LinkHandlerDeps['managerRef'],
+    },
     linkProviderDisposablesRef: { current: new Map<number, IDisposable>() },
     pathExistsCache,
     getRuntimeEnvironmentIdForPane: () => links.runtimeEnvironmentId ?? null,
@@ -202,10 +203,10 @@ export function installPreviewTerminalLinks(
   }
   const links = deps?.getTerminalLinks()
   if (links) {
-    const linkDeps = previewLinkDeps(terminal, links, pathExistsCache)
+    const linkDeps = previewLinkDeps(terminal, links, pathExistsCache, linkTooltip)
     disposables.push(
       terminal.registerLinkProvider(
-        createFilePathLinkProvider(1, linkDeps, linkTooltip, getTerminalFileOpenHint(false))
+        createFilePathLinkProvider(1, linkDeps, getTerminalFileOpenHint(false))
       ),
       installPreviewDirectLinkClickFallback(terminal, linkDeps, links)
     )

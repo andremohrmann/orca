@@ -125,6 +125,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
           // rebuild the board. Matches the bridge's republish gate.
           agentLaunchConfigByPaneKey: useAppStore.getState().agentLaunchConfigByPaneKey
         },
+        // oxlint-disable-next-line react/purity -- dashboard snapshot intentionally captures wall time on recompute.
         Date.now(),
         { reuse: reuse.current, liveViewVisibility }
       ),

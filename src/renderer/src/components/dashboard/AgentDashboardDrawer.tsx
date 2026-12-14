@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { revealDashboardAgent } from './navigation/reveal-dashboard-agent'
 import { AgentKanbanBoard } from './board/AgentKanbanBoard'
 import { isXtermHelperTextarea } from '../terminal-pane/input/focus/regular-terminal-focus-ownership'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import type { DashboardRevealAgentArgs as AgentRevealArgs } from '../../../../shared/agent-status/presentation/dashboard-snapshot'
 import {
   isWorkspaceBoardKeepOpenTarget,
@@ -25,6 +26,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { normalizeAgentDashboardView } from '../../../../shared/agent-dashboard-view'
 import { resolveSidebarDrawerLeftEdge } from '@/components/sidebar/chrome/sidebar-drawer-left-edge'
 import { selectAppRailWidth, selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
+import { appStoreActions } from '@/store/actions'
 
 // Nested interactive overlays own Escape before the companion sheet; exclude the sheet’s own role=dialog marker.
 const AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR = [
@@ -124,7 +126,7 @@ export function AgentDashboardDrawer({
 }: AgentDashboardDrawerProps): React.JSX.Element {
   const t = useTranslate()
   const open = useAppStore((s) => s.agentDashboardDrawerOpen)
-  const setOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
+  const setOpen = appStoreActions.setAgentDashboardDrawerOpen
   const sidebarOpen = useAppStore(selectWorkspaceListOpen)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -190,7 +192,7 @@ export function AgentDashboardDrawer({
       return
     }
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
+      if (event.key !== 'Escape' || isImeOwnedKeyboardEvent(event)) {
         return
       }
       if (document.querySelector(AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR)) {

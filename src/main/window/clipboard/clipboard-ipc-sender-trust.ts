@@ -1,15 +1,9 @@
-import type { IpcMainInvokeEvent, WebContents } from 'electron'
-import { isTrustedMainRendererSender } from '../../ipc/renderer-requests/main-renderer-sender-trust'
-import { isDashboardPopoutRenderer } from '../dashboard-popout-window'
-
-let trustedClipboardRendererWebContentsId: number | null = null
-
-export function setTrustedClipboardRendererWebContentsId(webContentsId: number | null): void {
-  trustedClipboardRendererWebContentsId = webContentsId
-}
+import type { IpcMainInvokeEvent } from 'electron'
+import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-renderer-sender-trust'
+import { senderIs } from '../app-window-registry'
 
 export function isTrustedClipboardSender(event: IpcMainInvokeEvent): boolean {
-  return isTrustedClipboardRenderer(event.sender)
+  return isFullTrustRendererSender(event.sender)
 }
 
 export function assertTrustedClipboardSender(event: IpcMainInvokeEvent): void {
@@ -19,7 +13,8 @@ export function assertTrustedClipboardSender(event: IpcMainInvokeEvent): void {
 }
 
 export function assertTrustedClipboardTextSender(event: IpcMainInvokeEvent): void {
-  if (!isTrustedClipboardRenderer(event.sender) && !isDashboardPopoutRenderer(event.sender)) {
+  // Dashboard popouts need text clipboard authority only; never extend it to images, files or remote operations.
+  if (!isTrustedClipboardSender(event) && !senderIs(event.sender, 'dashboard')) {
     throw new Error('Unauthorized clipboard IPC sender')
   }
 }
@@ -28,7 +23,7 @@ export function assertTrustedClipboardImagePasteSender(
   event: IpcMainInvokeEvent,
   args: unknown
 ): void {
-  if (isTrustedClipboardRenderer(event.sender)) {
+  if (isTrustedClipboardSender(event)) {
     return
   }
   // Popouts may stage terminal images, but cannot name files or write chat attachments/drafts.
@@ -42,11 +37,7 @@ export function assertTrustedClipboardImagePasteSender(
           (key === 'connectionId' || key === 'runtimeEnvironmentId') &&
           (value == null || (typeof value === 'string' && value.length <= 4096))
       ))
-  if (!isDashboardPopoutRenderer(event.sender) || !terminalTargetOnly) {
+  if (!senderIs(event.sender, 'dashboard') || !terminalTargetOnly) {
     throw new Error('Unauthorized clipboard IPC sender')
   }
-}
-
-function isTrustedClipboardRenderer(sender: WebContents): boolean {
-  return isTrustedMainRendererSender(sender, trustedClipboardRendererWebContentsId)
 }

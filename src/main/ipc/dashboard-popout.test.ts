@@ -12,7 +12,7 @@ const {
   isTrustedUIRendererMock,
   getTrustedWindowMock,
   sendToTrustedMock,
-  safelyRevealMock,
+  selectWorkspaceMock,
   setPopoutOpacityMock
 } = vi.hoisted(() => {
   const map = new Map<string, (...args: unknown[]) => unknown>()
@@ -31,7 +31,7 @@ const {
     isTrustedUIRendererMock: vi.fn((_sender: unknown) => false),
     getTrustedWindowMock: vi.fn((): unknown => null),
     sendToTrustedMock: vi.fn(),
-    safelyRevealMock: vi.fn(),
+    selectWorkspaceMock: vi.fn(),
     setPopoutOpacityMock: vi.fn((_store: unknown, opacity: number) => ({
       opacity,
       supported: true
@@ -49,14 +49,14 @@ vi.mock('../window/dashboard-popout-window', () => ({
   onDashboardPopoutOpenChanged: vi.fn(),
   setDashboardPopoutOpacity: setPopoutOpacityMock
 }))
-vi.mock('../window/activation/focus-existing-window', () => ({
-  safelyRevealWindow: safelyRevealMock
+vi.mock('../window/app-window-registry', () => ({
+  mainWindowWebContents: () => mainSender,
+  appWindowOfKind: () => getPopoutMock(),
+  senderIs: (sender: unknown, kind: string) => kind === 'dashboard' && isPopoutRendererMock(sender)
 }))
-vi.mock('./ui', () => ({
-  getTrustedUIRendererWindow: getTrustedWindowMock,
-  isTrustedUIRenderer: isTrustedUIRendererMock,
-  sendToTrustedUIRenderer: sendToTrustedMock
-}))
+vi.mock('../window/app-window-routing', () => ({ sendToMainWindow: sendToTrustedMock }))
+vi.mock('../window/ownership/workspace-selection', () => ({ selectWorkspace: selectWorkspaceMock }))
+vi.mock('./ui', () => ({ isFullTrustUIRenderer: isTrustedUIRendererMock }))
 
 import { registerDashboardPopoutHandlers } from './dashboard/dashboard-popout'
 
@@ -245,21 +245,15 @@ describe('registerDashboardPopoutHandlers', () => {
     expect(sendToTrustedMock).toHaveBeenCalledWith('ui:renameDashboardWorkspace', args)
   })
 
-  it('reveals an agent in only the trusted main window', () => {
-    const main = makeWindow(mainSender)
-    getTrustedWindowMock.mockReturnValue(main)
+  it('routes a reveal only from the dashboard with a valid workspace target', () => {
     const args = { repoId: 'r1', worktreeId: 'w1', tabId: 't1', leafId: 'l1' }
-
     handlers.get('dashboardPopout:revealAgent')!({ sender: untrustedSender } as never, args)
     handlers.get('dashboardPopout:revealAgent')!({ sender: popoutSender } as never, {
       ...args,
       tabId: ''
     })
-    expect(safelyRevealMock).not.toHaveBeenCalled()
-
+    expect(selectWorkspaceMock).not.toHaveBeenCalled()
     handlers.get('dashboardPopout:revealAgent')!({ sender: popoutSender } as never, args)
-    expect(safelyRevealMock).toHaveBeenCalledWith(main)
-    expect(mainSender.send).toHaveBeenCalledWith('ui:revealDashboardAgent', args)
-    expect(appMock.focus).toHaveBeenCalledOnce()
+    expect(selectWorkspaceMock).toHaveBeenCalledOnce()
   })
 })
