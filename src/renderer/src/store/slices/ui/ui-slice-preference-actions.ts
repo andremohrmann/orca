@@ -291,18 +291,13 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
     },
     usagePercentageDisplay: DEFAULT_USAGE_PERCENTAGE_DISPLAY,
     setUsagePercentageDisplay: (display) => {
-      const normalized = normalizeUsagePercentageDisplay(display)
-      // Why: changing the control is the discovery path, so permanently dismiss the one-time change notice.
-      window.api.ui
-        .set({
-          usagePercentageDisplay: normalized,
-          usagePercentageDisplayChangeNoticeDismissed: true
-        })
-        .catch(console.error)
-      set({
-        usagePercentageDisplay: normalized,
+      // Changing the control permanently dismisses its one-time notice.
+      const updates = {
+        usagePercentageDisplay: normalizeUsagePercentageDisplay(display),
         usagePercentageDisplayChangeNoticeDismissed: true
-      })
+      }
+      window.api.ui.set(updates).catch(console.error)
+      set(updates)
     },
     statusBarUsageFormat: { ...DEFAULT_STATUS_BAR_USAGE_FORMAT },
     setStatusBarUsageFormat: (format) => {

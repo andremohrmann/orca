@@ -26,7 +26,6 @@ const AgentListVerdictPublisher = lazy(
 function AgentDashboardStartupGate(): null {
   const handledRef = useRef(false)
   const settings = useAppStore((s) => s.settings)
-  const setAgentDashboardDrawerOpen = useAppStore((s) => s.setAgentDashboardDrawerOpen)
 
   useEffect(() => {
     if (handledRef.current || !settings) {
@@ -43,8 +42,8 @@ function AgentDashboardStartupGate(): null {
       void window.api.dashboard.openPopout?.('live')
       return
     }
-    setAgentDashboardDrawerOpen(true, 'live')
-  }, [settings, setAgentDashboardDrawerOpen])
+    useAppStore.getState().setAgentDashboardDrawerOpen(true, 'live')
+  }, [settings])
 
   return null
 }
