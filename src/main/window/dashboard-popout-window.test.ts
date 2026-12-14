@@ -32,6 +32,7 @@ const {
     private webContentsHandlers: Record<string, ((...args: unknown[]) => void)[]> = {}
     webContents = {
       id: created.length + 1,
+      once: vi.fn(),
       send: vi.fn(),
       isDestroyed: () => this.destroyed,
       isCrashed: () => false,
@@ -151,7 +152,7 @@ vi.mock('electron', () => ({
   screen: { getAllDisplays: getAllDisplaysMock }
 }))
 
-vi.mock('../ipc/ui', () => ({ sendToTrustedUIRenderer: sendToTrustedUIRendererMock }))
+vi.mock('./app-window-routing', () => ({ sendToMainWindow: sendToTrustedUIRendererMock }))
 vi.mock('./security/privileged-window-navigation', () => ({
   installPrivilegedWindowNavigationPolicy: installNavigationPolicyMock
 }))

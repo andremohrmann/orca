@@ -1,37 +1,40 @@
-import type { IpcMainInvokeEvent, WebContents } from 'electron'
-import { afterEach, expect, test, vi } from 'vitest'
+import { EventEmitter } from 'node:events'
+import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
+import { expect, test } from 'vitest'
+import { registerAppWindow } from '../app-window-registry'
 import {
   assertTrustedClipboardImagePasteSender,
-  assertTrustedClipboardSender,
-  setTrustedClipboardRendererWebContentsId
+  assertTrustedClipboardSender
 } from './clipboard-ipc-sender-trust'
 
-const { popout } = vi.hoisted(() => {
-  const popout: { current: WebContents | null } = { current: null }
-  return { popout }
-})
-vi.mock('../dashboard-popout-window', () => ({
-  isDashboardPopoutRenderer: (sender: WebContents) => sender === popout.current
-}))
-
 function sender(id: number): IpcMainInvokeEvent {
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The guard reads only sender identity, id, liveness, type and URL, all supplied by this IPC fixture.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the registry and sender guards use only these WebContents methods.
   return {
-    sender: { id, isDestroyed: () => false, getType: () => 'window', getURL: () => '' }
+    sender: Object.assign(new EventEmitter(), {
+      id,
+      isDestroyed: () => false,
+      getType: () => 'window',
+      getURL: () => ''
+    })
   } as unknown as IpcMainInvokeEvent
 }
 
-afterEach(() => {
-  setTrustedClipboardRendererWebContentsId(null)
-  popout.current = null
-})
+function asWindow(event: IpcMainInvokeEvent): BrowserWindow {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: window registration uses the supplied emitter, WebContents and liveness check.
+  return Object.assign(new EventEmitter(), {
+    webContents: event.sender,
+    isDestroyed: () => false
+  }) as unknown as BrowserWindow
+}
 
 test('only the registered popout gains terminal image staging, never general clipboard authority', () => {
-  setTrustedClipboardRendererWebContentsId(1)
   const main = sender(1)
   const liveView = sender(2)
   const other = sender(3)
-  popout.current = liveView.sender
+  const mainWindow = asWindow(main)
+  registerAppWindow(mainWindow, { kind: 'main', restore: 'own' })
+  const dashboard = asWindow(liveView)
+  registerAppWindow(dashboard, { kind: 'dashboard', restore: 'own' })
 
   for (const target of [
     undefined,
@@ -62,6 +65,7 @@ test('only the registered popout gains terminal image staging, never general cli
     assertTrustedClipboardImagePasteSender(main, { forNativeChatDraft: true })
   ).not.toThrow()
 
-  popout.current = null
+  dashboard.emit('closed')
+  mainWindow.emit('closed')
   expect(() => assertTrustedClipboardImagePasteSender(liveView, undefined)).toThrow('Unauthorized')
 })
