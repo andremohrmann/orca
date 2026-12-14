@@ -20,7 +20,7 @@ import {
 
 /** Build in-window snapshots from the store; pop-out windows instead receive the bridge’s serialized version of the same builder. */
 export function useLiveDashboardSnapshot(): DashboardSnapshot {
-  const selectVisibility = useMemo(createDashboardLiveViewVisibilitySelector, [])
+  const selectVisibility = useMemo(() => createDashboardLiveViewVisibilitySelector(), [])
   const liveViewVisibility = useAppStoreWithHostStatuses(selectVisibility)
   const repos = useAppStore((s) => s.repos)
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
