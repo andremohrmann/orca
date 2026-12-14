@@ -195,8 +195,9 @@ export const MAIN_CHUNK_TIERS: readonly { name: string; priority: number }[] = [
   { name: `${PACKED_LAZY_CHUNK_PREFIX}misc`, priority: 5 }
 ]
 
-// Larger Zod-using SQLite workers isolated from CLI/daemon startup bundles while sharing `node-zod`.
+// Profile and SQLite entries isolated from CLI/daemon startup bundles while sharing `node-zod`.
 export const ZOD_ISOLATED_WORKER_ENTRY_NAMES = [
+  'orca-profiles/profile-index-store',
   'journal-sql-worker-entry',
   'journal-sql-reader-entry'
 ] as const
