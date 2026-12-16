@@ -14,7 +14,7 @@ import type {
   StructuredAgentTranscriptImport
 } from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 
-import type { StructuredAgentSessionGoneRun } from '../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
+import type { StructuredAgentSessionAdapterAccount } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-account'
 import type { AcpSignInWatch } from '../process/acp-agent-connection'
 import type { AcpLaunchGate } from './acp-launch-gate'
 import type { SharedToolProcessConfig } from '../../runtime/agent-session/environment/shared-tool-process-session-env'
@@ -22,6 +22,7 @@ import type { AgentSessionAccountHome } from '../../../shared/agent-session/life
 import type * as discoveryPolicy from '../discovery/acp-model-discovery-policy'
 import type { AcpStructuredLaunch, AcpToolFreeStore } from './acp-structured-launch-resolution'
 import type * as acpProtocol from '../generated/acp-protocol.generated'
+import type { AcpAuthErrorClassifier } from './acp-auth-error-classifier'
 import type { AcpConversationBackend } from './acp-conversation-backend-contract'
 
 export type AcpSessionCompactionRun = {
@@ -199,6 +200,7 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
         authSnapshot?: Promise<string>
       }
   ): void
+  classifyAuthError?: AcpAuthErrorClassifier
   /** Launches read the account type Orca's Chat saves (its key, gcloud project and settings),
    *  like the managed server's; set for a host program run on Orca's own home for it. */
   readsAntigravityChatAuth?: boolean
@@ -239,7 +241,11 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
    *  turns made outside it; absent, the replay is only dropped. */
   historyCatchUp?: AcpHistoryTurnIdentity
   /** Reconciles an at-rest journal with external provider transcript changes on disk (no child). */
-  reconcileAtRestHistory?: (input: StructuredAgentSessionGoneRun) => Promise<void>
+  reconcileAtRestHistory?: StructuredAgentSessionAdapterAccount['reconcileAtRestHistory']
+  createAdvanceProof?: () => Pick<
+    StructuredAgentSessionAdapterAccount,
+    'proveExternalHistoryAdvance' | 'forgetAtRestHistory'
+  > & { clearAdvanceProof: () => void }
   modelDiscovery: discoveryPolicy.AcpModelDiscovery
   /** Config files whose edits can change what a listing in `directory` returns; read only when
    *  the model catalog resolves. */

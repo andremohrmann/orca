@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { subscribeToIpc } from '../subscribe-to-ipc'
 import type {
   DashboardAssignWorkspaceStatusArgs,
   DashboardRenameWorkspaceArgs,
@@ -18,27 +19,23 @@ export const dashboardApi = {
   getPopoutOpen: (): Promise<boolean> => ipcRenderer.invoke('dashboard:getPopoutOpen'),
   onPopoutOpenChanged: (callback: (open: boolean) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, open: boolean): void => callback(open)
-    ipcRenderer.on('dashboard:popoutOpenChanged', listener)
-    return () => ipcRenderer.removeListener('dashboard:popoutOpenChanged', listener)
+    return subscribeToIpc('dashboard:popoutOpenChanged', listener)
   },
   onSnapshotRequested: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
-    ipcRenderer.on('dashboard:snapshotRequested', listener)
-    return () => ipcRenderer.removeListener('dashboard:snapshotRequested', listener)
+    return subscribeToIpc('dashboard:snapshotRequested', listener)
   },
   onRevealAgent: (callback: (args: DashboardRevealAgentArgs) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, args: DashboardRevealAgentArgs): void =>
       callback(args)
-    ipcRenderer.on('ui:revealDashboardAgent', listener)
-    return () => ipcRenderer.removeListener('ui:revealDashboardAgent', listener)
+    return subscribeToIpc('ui:revealDashboardAgent', listener)
   },
   onAckAgent: (callback: (paneKey: string, intent: 'view' | 'explicit') => void): (() => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
       ack: { paneKey: string; intent: 'view' | 'explicit' }
     ): void => callback(ack.paneKey, ack.intent)
-    ipcRenderer.on('ui:ackDashboardAgent', listener)
-    return () => ipcRenderer.removeListener('ui:ackDashboardAgent', listener)
+    return subscribeToIpc('ui:ackDashboardAgent', listener)
   },
   onAssignWorkspaceStatus: (
     callback: (args: DashboardAssignWorkspaceStatusArgs) => void
@@ -63,8 +60,7 @@ export const dashboardApi = {
   onSnapshot: (callback: (snapshot: DashboardSnapshot) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, snapshot: DashboardSnapshot): void =>
       callback(snapshot)
-    ipcRenderer.on('dashboard:snapshot', listener)
-    return () => ipcRenderer.removeListener('dashboard:snapshot', listener)
+    return subscribeToIpc('dashboard:snapshot', listener)
   },
   onViewRequested: (callback: (view: AgentDashboardView) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, view: AgentDashboardView): void =>

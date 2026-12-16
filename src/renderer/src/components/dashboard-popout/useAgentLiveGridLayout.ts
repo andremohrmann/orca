@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   normalizeAgentDashboardLiveLayout,
   type AgentDashboardLiveLayout
@@ -9,7 +10,10 @@ export function useAgentLiveGridLayout(): [
   AgentDashboardLiveLayout,
   (update: (current: AgentDashboardLiveLayout) => AgentDashboardLiveLayout) => void
 ] {
-  const storedLayout = useAppStore((state) => state.settings?.experimentalAgentDashboardLiveLayout)
+  const storedLayout = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentDashboardLiveLayout
+  )
   const layout = useMemo(() => normalizeAgentDashboardLiveLayout(storedLayout), [storedLayout])
 
   const saveLayout = useCallback(

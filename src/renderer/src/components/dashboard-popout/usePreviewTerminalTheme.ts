@@ -6,7 +6,8 @@ import { useSystemPrefersDark } from '@/hooks/theme/use-system-prefers-dark'
 import { useEffectiveMacOptionAsAlt } from '@/lib/keyboard-layout/use-effective-mac-option-as-alt'
 import { resolveEffectiveTerminalAppearance } from '@/lib/terminal/appearance/terminal-theme'
 import { getTheme } from '@/lib/terminal/appearance/terminal-themes-data'
-import { useAppStore } from '@/store'
+import type { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 export function usePreviewTerminalTheme(): {
   settings: ReturnType<typeof useAppStore.getState>['settings']
@@ -14,7 +15,7 @@ export function usePreviewTerminalTheme(): {
   terminalTheme: ReturnType<typeof composeActiveTerminalTheme> | null
   terminalMode: 'dark' | 'light'
 } {
-  const settings = useAppStore((state) => state.settings)
+  const settings = useAppStoreKey('settings')
   const systemPrefersDark = useSystemPrefersDark()
   const macOptionAsAlt = useEffectiveMacOptionAsAlt(settings?.terminalMacOptionAsAlt)
   const { terminalTheme: composedTheme, terminalMode } = useMemo(() => {

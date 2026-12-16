@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { Terminal } from '@xterm/xterm'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { PreviewTerminalContextMenu } from './PreviewTerminalContextMenu'
 
 type PreviewClipboardPaster = (
@@ -15,7 +15,7 @@ export function usePreviewTerminalContextMenu(
   installContextMenu: (container: HTMLElement, getTerminal: () => Terminal | null) => () => void
   contextMenu: React.ReactNode
 } {
-  const keybindings = useAppStore((state) => state.keybindings)
+  const keybindings = useAppStoreKey('keybindings')
   const pasteClipboardTextRef = useRef<PreviewClipboardPaster | null>(null)
   const [menu, setMenu] = useState({
     open: false,
