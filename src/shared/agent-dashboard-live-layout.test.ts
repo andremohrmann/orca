@@ -9,7 +9,18 @@ describe('normalizeAgentDashboardLiveLayout', () => {
     for (const layout of [null, {}, { hideChildAgents: 'true' }, { hideChildAgents: false }]) {
       expect(normalizeAgentDashboardLiveLayout(layout).hideChildAgents).toBe(false)
     }
-    expect(normalizeAgentDashboardLiveLayout({ hideChildAgents: true }).hideChildAgents).toBe(true)
+    const saved = normalizeAgentDashboardLiveLayout({
+      density: 'large',
+      autoMinimizeAfterMinutes: 15
+    })
+    const restored = normalizeAgentDashboardLiveLayout(
+      JSON.parse(JSON.stringify({ ...saved, hideChildAgents: true }))
+    )
+    expect(restored).toMatchObject({
+      hideChildAgents: true,
+      density: 'large',
+      autoMinimizeAfterMinutes: 15
+    })
   })
 
   it('normalizes the Live auto-minimize minutes range', () => {
