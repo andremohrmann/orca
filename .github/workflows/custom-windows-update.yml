@@ -4,11 +4,10 @@ on:
   push:
     branches:
       - custom/orca-dashboard-live-view
-      - custom/orca-conflict-reduction
   workflow_dispatch:
     inputs:
       upstream_commit:
-        description: Optional full upstream SHA for a paired repair verification
+        description: Optional full upstream SHA for repair verification
         required: false
         type: string
   schedule:
@@ -24,13 +23,12 @@ concurrency:
 
 jobs:
   inputs:
-    if: github.repository == 'andremohrmann/orca'
+    if: github.repository == 'andremohrmann/orca' && github.ref == 'refs/heads/custom/orca-dashboard-live-view'
     runs-on: ubuntu-latest
     outputs:
       upstream: ${{ steps.snapshot.outputs.upstream }}
-      matrix: ${{ steps.snapshot.outputs.matrix }}
     steps:
-      - name: Pin one upstream snapshot and both branch heads
+      - name: Pin upstream snapshot
         id: snapshot
         uses: actions/github-script@v8
         with:
@@ -41,38 +39,18 @@ jobs:
               throw new Error('Expected a full upstream commit SHA.');
             }
             const upstreamSha = requested || upstream.data.object.sha;
-            const branches = [
-              { branch: 'custom/orca-dashboard-live-view', label: 'production', publish: true },
-              { branch: 'custom/orca-conflict-reduction', label: 'experiment', publish: false }
-            ];
-            const selected = context.eventName === 'push'
-              ? branches.filter(item => `refs/heads/${item.branch}` === context.ref)
-              : branches;
-            for (const item of selected) {
-              const ref = await github.rest.git.getRef({ ...context.repo, ref: `heads/${item.branch}` });
-              item.head = context.eventName === 'push' ? context.sha : ref.data.object.sha;
-            }
             core.setOutput('upstream', upstreamSha);
-            core.setOutput('matrix', JSON.stringify({ include: selected }));
-            await core.summary.addHeading('Paired upstream merge inputs')
-              .addRaw(`Upstream: ${upstreamSha}\n`)
-              .addTable([
-                [{ data: 'Branch', header: true }, { data: 'Input commit', header: true }],
-                ...selected.map(item => [item.branch, item.head])
-              ]).write();
+            await core.summary.addHeading('Production update')
+              .addRaw(`Upstream: ${upstreamSha}, production: ${context.sha}`).write();
 
   build:
-    name: ${{ matrix.label }}
+    name: production
     needs: inputs
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.inputs.outputs.matrix) }}
-    if: github.repository != 'stablyai/orca'
     runs-on: windows-latest
     timeout-minutes: 180
 
     env:
-      CUSTOM_BRANCH: ${{ matrix.branch }}
+      CUSTOM_BRANCH: custom/orca-dashboard-live-view
       PINNED_UPSTREAM: ${{ needs.inputs.outputs.upstream }}
       ORCA_BACKGROUND_LAUNCH: '1'
       UPSTREAM_REPO: https://github.com/stablyai/orca.git
@@ -82,7 +60,7 @@ jobs:
       - name: Check out custom branch
         uses: actions/checkout@v5
         with:
-          ref: ${{ matrix.head }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ github.token }}
 
@@ -165,7 +143,6 @@ jobs:
           }
 
       - name: Compute release metadata
-        if: matrix.publish
         id: release
         shell: pwsh
         run: |
@@ -177,7 +154,6 @@ jobs:
           "title=Custom Orca Windows $version ($shortSha)" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub release
-        if: matrix.publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -199,7 +175,6 @@ jobs:
             --latest
 
       - name: Verify published release assets
-        if: matrix.publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,7 +200,7 @@ jobs:
         env:
           MERGE_REPORT: ${{ runner.temp }}/merge-observation.json
           JOB_STATUS: ${{ job.status }}
-          INPUT_HEAD: ${{ matrix.head }}
+          INPUT_HEAD: ${{ github.sha }}
         run: |
           $report = if (Test-Path -LiteralPath $env:MERGE_REPORT) {
             Get-Content -Raw -LiteralPath $env:MERGE_REPORT | ConvertFrom-Json -AsHashtable
@@ -239,11 +214,11 @@ jobs:
           $report['event'] = $env:GITHUB_EVENT_NAME
           $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $env:MERGE_REPORT -Encoding utf8
 
-      - name: Save merge comparison evidence
+      - name: Save production merge report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: merge-observation-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: merge-observation-production-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/merge-observation.json
           if-no-files-found: error
           retention-days: 30
@@ -253,7 +228,7 @@ jobs:
         timeout-minutes: 3
         uses: actions/upload-artifact@v4
         with:
-          name: custom-orca-windows-${{ matrix.label }}-${{ github.sha }}
+          name: custom-orca-windows-production-${{ github.sha }}
           path: |
             ${{ env.OUTPUT_DIR }}\orca-windows-setup.exe
             ${{ env.OUTPUT_DIR }}\orca-windows-setup.exe.blockmap

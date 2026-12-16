@@ -1,35 +1,7 @@
-# Paired custom-fork upstream merges
+# Upstream merge experiment closed
 
-`custom-windows-update.yml` runs both `custom/orca-dashboard-live-view` and
-`custom/orca-conflict-reduction` at **03:17 UTC daily** (04:17 Berlin in winter,
-05:17 in summer). GitHub can delay scheduled jobs. One preparation job pins the
-upstream SHA and both input branch heads before either Windows job starts.
-Matrix fail-fast is disabled: one branch's failure must not cancel the other.
+On December 16, 2026, the conflict-reduction experiment was declared unsuccessful. Its goal was to reduce manual repairs during upstream updates. In the [failed scheduled merge](https://github.com/andremohrmann/orca/actions/runs/49671253277), production had seven raw conflicts and the experiment had six. Four on each branch required manual resolution. In the [final paired build](https://github.com/andremohrmann/orca/actions/runs/49791881818), both branches built successfully after automatically resolving one workflow conflict each.
 
-Scheduled and manually dispatched runs attempt both merges. A push validates only
-that exact pushed commit and skips merging; it is not a comparison observation.
-Each branch retains its own explicit conflict policy and implementation. The build
-script verifies that the pinned upstream commit belongs to fetched upstream main;
-it never substitutes a newer commit if main advances between jobs.
+The experiment ended at [53f4807d5e81](https://github.com/andremohrmann/orca/commit/53f4807d5e816cc4608aaa0d32875685a4322d75). Its history is preserved under the tag `archive/orca-conflict-reduction-2026-12-16`.
 
-Both jobs run the branch's validation, installer build and hidden startup smoke.
-Successful builds advance only their respective branches with a normal push.
-Production alone publishes the normal GitHub release and update feed. The experiment
-uploads a candidate installer artifact and never replaces the normal update.
-
-Each job uploads `merge-observation-<production|experiment>-<run>-<attempt>` even
-when it fails. The JSON records input and upstream SHAs, raw conflict paths and
-stage entries, remaining conflicts after explicit policy, merge state, result head
-and job status. Missing evidence or `merge-error`/`not-attempted` is not a clean
-merge. Build failures and source-merge conflicts are separate outcomes.
-
-Compare paired scheduled runs over seven days, grouping repeated upstream SHAs.
-Use the first attempt when measuring merge friction; preserve later attempts as
-repair evidence. Record manual repairs and feature changes. If one side lacks
-evidence, retain the incomplete pair rather than inventing a result or rerunning
-only that branch against a different upstream snapshot.
-
-The former frozen-head simulation is superseded by this rolling, maintained-branch
-comparison at the user's request on 2026-11-27. Its manifest and evidence remain
-archived separately. Neither the new schedule nor the report promotes the experiment
-or installs a candidate automatically.
+The Custom Windows update workflow builds `custom/orca-dashboard-live-view` on push. The scheduled job at 03:17 UTC and manual runs merge upstream before building. A manual run can pin an upstream commit. A successful build publishes the Windows installer and update feed. Each run saves its production merge report as a workflow artifact.

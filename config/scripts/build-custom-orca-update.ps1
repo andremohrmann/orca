@@ -22,8 +22,7 @@ $crossVersionWorkflows = @(
 )
 $customWorkflowAllowlist = $crossVersionWorkflows + @(
   '.github/workflows/custom-windows-update.yml',
-  '.github/workflows/pr-test-loc.yml',
-  '.github/workflows/custom-fork-candidate.yml'
+  '.github/workflows/pr-test-loc.yml'
 )
 # Only these take --ours when they genuinely conflict with upstream (not merely differ from it —
 # see the incident note on Merge-CustomBranch below). Everything else stays off this list on
