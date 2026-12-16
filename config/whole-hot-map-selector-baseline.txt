@@ -114,7 +114,7 @@
 1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:tabsByWorktree
 1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:terminalLayoutsByTabId
 1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:unifiedTabsByWorktree
-3 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:wildcard
+1 src/renderer/src/components/dashboard/snapshot/useLiveDashboardSnapshot.ts:wildcard
 2 src/renderer/src/components/diff-comments/use-diff-comment-owner.ts:wildcard
 1 src/renderer/src/components/diff-comments/use-visible-worktree-diff-comments.ts:wildcard
 6 src/renderer/src/components/editor/EditorPanel.tsx:wildcard

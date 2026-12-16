@@ -13,18 +13,13 @@ import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structur
 import type { DashboardSnapshot } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import { buildDashboardSnapshot } from './build-dashboard-snapshot'
 import { createDashboardSnapshotReuse } from './dashboard-snapshot-reuse'
-import {
-  selectDetectedWorktreesByRepo,
-  selectFolderWorkspaces,
-  selectWorktreesByRepo
-} from '@/store/workspaces/catalog/workspace-record-fields'
 
-/** Build in-window snapshots from the store; pop-out windows instead receive the bridge’s serialized version of the same builder. */
+/** Build in-window snapshots from the store; pop-out windows instead receive the bridgeâ€™s serialized version of the same builder. */
 export function useLiveDashboardSnapshot(): DashboardSnapshot {
   const selectVisibility = useMemo(() => createDashboardLiveViewVisibilitySelector(), [])
   const liveViewVisibility = useAppStoreWithHostStatuses(selectVisibility)
   const repos = useAppStoreKey('repos')
-  const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const tabsByWorktree = useAppStoreKey('tabsByWorktree')
   const unifiedTabsByWorktree = useAppStoreKey('unifiedTabsByWorktree')
   const statusProjection = useAppStoreKey(
@@ -55,9 +50,9 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
   const settings = useAppStoreKey('settings')
   const workspaceStatuses = useAppStoreKey('workspaceStatuses')
   // Watch every host-profile input like the pop-out bridge; an idle board has no later status event to repair stale byte routing.
-  const detectedWorktreesByRepo = useAppStore((s) => selectDetectedWorktreesByRepo(s))
+  const detectedWorktreesByRepo = useAppStoreKey('detectedWorktreesByRepo')
   // Folder workspace host resolution uses these slices instead of git-worktree rows.
-  const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
+  const folderWorkspaces = useAppStoreKey('folderWorkspaces')
   const projectGroups = useAppStoreKey('projectGroups')
   const sshTargetLabels = useAppStoreKey('sshTargetLabels')
   const sshConnectionStates = useAppStoreKey('sshConnectionStates')
@@ -123,7 +118,7 @@ export function useLiveDashboardSnapshot(): DashboardSnapshot {
           statusBarItems,
           usagePercentageDisplay,
           statusBarUsageMode,
-          // Why: read non-reactively — resolveWindowsShiftEnterEncoding takes
+          // Why: read non-reactively â€” resolveWindowsShiftEnterEncoding takes
           // launch identity but never routes on it, so subscribing would only
           // rebuild the board. Matches the bridge's republish gate.
           agentLaunchConfigByPaneKey: useAppStore.getState().agentLaunchConfigByPaneKey
