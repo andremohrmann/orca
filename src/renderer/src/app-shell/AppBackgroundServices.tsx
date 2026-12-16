@@ -7,7 +7,8 @@ import { WorkspacePortScanner } from '../components/ports/WorkspacePortScanner'
 import { SavedHostScopeWidenGate } from '../components/sidebar/worktree-list/listing/SavedHostScopeWidenGate'
 import { MacosTccPromptNoticeHost } from '../hooks/MacosTccPromptNoticeHost'
 import { RemoteHostBrowserControlNoticeHost } from '../components/browser-pane/remote-host-control/RemoteHostBrowserControlNoticeHost'
-import { useAppStore } from '../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { appStoreActions } from '@/store/actions'
 import { ActiveWorkspaceSyncGate } from './ActiveWorkspaceSyncGate'
 import { StructuredAgentSessionAttentionBridge } from '../components/native-chat/session/attention/StructuredAgentSessionAttentionBridge'
 import { StructuredAgentSessionStatusBridge } from '../components/native-chat/session/status/StructuredAgentSessionStatusBridge'
@@ -25,7 +26,7 @@ const AgentListVerdictPublisher = lazy(
 
 function AgentDashboardStartupGate(): null {
   const handledRef = useRef(false)
-  const settings = useAppStore((s) => s.settings)
+  const settings = useAppStoreKey('settings')
 
   useEffect(() => {
     if (handledRef.current || !settings) {
@@ -42,7 +43,7 @@ function AgentDashboardStartupGate(): null {
       void window.api.dashboard.openPopout?.('live')
       return
     }
-    useAppStore.getState().setAgentDashboardDrawerOpen(true, 'live')
+    appStoreActions.setAgentDashboardDrawerOpen(true, 'live')
   }, [settings])
 
   return null
@@ -53,9 +54,10 @@ function AgentDashboardStartupGate(): null {
  * needs it so its high-churn store subscriptions stay out of the App render tree.
  */
 export function AppBackgroundServices(): React.JSX.Element {
-  const workspaceSessionReady = useAppStore((s) => s.workspaceSessionReady)
-  const dashboardPopoutEnabled = useAppStore(
-    (s) => s.settings?.experimentalAgentDashboardPopout === true
+  const workspaceSessionReady = useAppStoreKey('workspaceSessionReady')
+  const dashboardPopoutEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalAgentDashboardPopout === true
   )
   // A browser client lists its phones too, but the server it is paired to publishes for them.
   const desktop = !isPairedWebClientWindow()
