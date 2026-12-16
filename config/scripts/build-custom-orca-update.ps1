@@ -389,7 +389,6 @@ if (!$SkipValidation) {
     'src/renderer/src/components/dashboard-popout/preview-terminal-fit.test.ts',
     'src/renderer/src/components/dashboard-popout/preview-grid-focus-handoff.test.ts',
     'src/renderer/src/components/dashboard-popout/preview-grid-focus-ownership.test.ts',
-    'src/renderer/src/components/dashboard/AgentDashboardExperimentalSetting.test.tsx',
     'src/renderer/src/components/tab-bar/tab-create-menu-options.test.ts',
     'src/renderer/src/lib/launch-warp-tab.test.ts',
     'config/scripts/build-custom-orca-update.test.mjs',
