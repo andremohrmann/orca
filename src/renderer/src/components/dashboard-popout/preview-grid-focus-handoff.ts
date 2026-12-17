@@ -3,6 +3,7 @@ import { createPreviewGridClaim } from '../dashboard/terminal-preview/geometry/p
 import { installPreviewGridFocusOwnership } from './preview-grid-focus-ownership'
 
 const noGridClaim = {
+  reset: (): void => undefined,
   requestNow: (): void => undefined,
   reclaim: (): void => undefined,
   release: (): void => undefined,

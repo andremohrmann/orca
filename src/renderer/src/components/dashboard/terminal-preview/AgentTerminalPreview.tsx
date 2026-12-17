@@ -38,7 +38,7 @@ import { createPreviewGonePtyRetry } from '../../dashboard-popout/preview-termin
 import { createPreviewRemoteTerminalSession } from '../../dashboard-popout/preview-remote-terminal-session'
 import { isWindowsUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { usePreviewTerminalTextMode } from '../../dashboard-popout/use-preview-terminal-text-mode'
-const RESYNC_RETRY_DELAY_MS = 150
+import { subscribeToPreview } from './transport/preview-subscription'
 export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JSX.Element {
   const {
     ptyId,
@@ -99,12 +99,9 @@ export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JS
     const kittyKeyboardModes = new TerminalKittyKeyboardModeTracker({
       kittyKeyboard: previewAdvertisesKittyKeyboard(mountTerminalInput)
     })
-    let refreshInFlight = false
-    let refreshAgain = false
-    let retryTimer: ReturnType<typeof setTimeout> | null = null
+    let localSubscription: ReturnType<typeof subscribeToPreview> | undefined
     let inputRefreshTimer: ReturnType<typeof setTimeout> | null = null
-    let requestInputRefresh = (): void => undefined,
-      scheduleGridClaim = (): void => undefined
+    let scheduleGridClaim = (): void => undefined
     const pendingLivePayloads: PendingLivePayload[] = []
     const horizontalReset = createPreviewTerminalHorizontalScrollReset(container)
     const boxFit = createPreviewTerminalFitScheduler({
@@ -117,14 +114,14 @@ export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JS
     })
     const goneRetry = createPreviewGonePtyRetry({
       retryDelayMs: 1_000,
-      requestReconnect: () => void setup(true),
+      requestReconnect: refreshLocal,
       isDisposed: () => disposed
     })
     const remoteSession = createPreviewRemoteTerminalSession({
       ptyId,
       onSnapshot: (snapshot) => {
         setPtyGone(false)
-        replayConnection({ snapshot, replay: [] }, terminal !== null, () => undefined)
+        replayConnection({ snapshot, replay: [] }, terminal !== null)
       },
       onData: (data) => writeLive({ type: 'data', ptyId, data, bytes: 0 }, false),
       onResize: ({ cols, rows }) => terminal?.resize(cols, rows),
@@ -185,8 +182,7 @@ export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JS
 
     const replayConnection = (
       connection: Awaited<ReturnType<typeof window.api.terminalPreview.connect>>,
-      replaceExisting: boolean,
-      requestRefresh: () => void
+      replaceExisting: boolean
     ): void => {
       const snap = connection.snapshot!
       const resolved = ensurePreviewTerminal({
@@ -250,21 +246,6 @@ export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JS
       for (const pending of pendingLivePayloads.splice(0)) {
         writeLive(pending.payload, pending.acknowledge)
       }
-      if (connection.resyncRequired) {
-        refreshAgain = false
-        writeReplayed('', () => {
-          if (disposed || retryTimer) {
-            return
-          }
-          retryTimer = setTimeout(() => {
-            retryTimer = null
-            requestRefresh()
-          }, RESYNC_RETRY_DELAY_MS)
-        })
-      } else if (refreshAgain) {
-        refreshAgain = false
-        writeReplayed('', requestRefresh)
-      }
       boxFit.schedule()
       gridClaim.requestNow()
       gridClaim.schedule()
@@ -273,92 +254,73 @@ export function AgentTerminalPreview(props: AgentTerminalPreviewProps): React.JS
       }
     }
 
-    const setup = async (replaceExisting = false): Promise<void> => {
-      if (refreshInFlight) {
-        refreshAgain = true
+    function refreshLocal(): void {
+      if (localSubscription) {
+        void localSubscription.refresh()
         return
       }
-      refreshInFlight = true
-      // Why: a failed or absent transport must show the unavailable message, not a blank dialog.
-      const connection = await window.api.terminalPreview
-        .connect(ptyId, { scrollbackRows: PREVIEW_SCROLLBACK_ROWS })
-        .catch(() => null)
-      if (disposed) {
-        return
-      }
-      if (!connection?.snapshot) {
-        refreshInFlight = false
-        setPtyGone(true)
-        userInputDisposable?.dispose()
-        userInputDisposable = null
-        disposeImeNativeTextBridge()
-        disposeTerminalCompatibility?.()
-        disposeTerminalCompatibility = null
-        disposeKeyHandler?.()
-        disposeKeyHandler = null
-        disposeNativeCopyGutterTrim?.()
-        disposeNativeCopyGutterTrim = null
-        terminal?.dispose()
-        terminal = null
-        terminalRef.current = null
-        void window.api.terminalPreview.unsubscribe(ptyId)
-        goneRetry.schedule()
-        return
-      }
-      refreshInFlight = false
-      setPtyGone(false)
-      goneRetry.dispose()
-      if (!connection.resyncRequired && retryTimer) {
-        clearTimeout(retryTimer)
-        retryTimer = null
-      }
-      replayConnection(connection, replaceExisting, () => void setup(true))
+      localSubscription = subscribeToPreview(window.api.terminalPreview, ptyId, {
+        scrollbackRows: PREVIEW_SCROLLBACK_ROWS,
+        replay(connection, replaceExisting) {
+          setPtyGone(false)
+          goneRetry.dispose()
+          replayConnection(connection, replaceExisting)
+        },
+        write(data, done, live) {
+          clearPreviewTerminalTimer(inputRefreshTimer)
+          writeReplayed(data, done, live)
+        },
+        resetGrid: gridClaim.reset,
+        unavailable() {
+          localSubscription = undefined
+          setPtyGone(true)
+          userInputDisposable?.dispose()
+          userInputDisposable = null
+          disposeImeNativeTextBridge()
+          disposeTerminalCompatibility?.()
+          disposeTerminalCompatibility = null
+          disposeKeyHandler?.()
+          disposeKeyHandler = null
+          disposeNativeCopyGutterTrim?.()
+          disposeNativeCopyGutterTrim = null
+          terminal?.dispose()
+          terminal = null
+          terminalRef.current = null
+          goneRetry.schedule()
+        }
+      })
     }
 
-    requestInputRefresh = (): void => {
+    function requestInputRefresh(): void {
+      if (remoteSession) {
+        return
+      }
       clearPreviewTerminalTimer(inputRefreshTimer)
-      inputRefreshTimer = setTimeout(() => {
-        void setup(true)
-      }, 180)
+      inputRefreshTimer = setTimeout(refreshLocal, 180)
     }
     retryGonePtyRef.current = remoteSession ? () => void remoteSession.start() : goneRetry.retryNow
-
-    const offData = remoteSession
-      ? null
-      : window.api.terminalPreview.onData((payload) => {
-          if (payload.ptyId !== ptyId) {
-            return
-          }
-          if (payload.type === 'resync') {
-            void setup(true)
-            return
-          }
-          writeLive(payload)
-        })
-
-    void (remoteSession ? remoteSession.start() : setup())
+    if (remoteSession) {
+      void remoteSession.start()
+    } else {
+      refreshLocal()
+    }
     return () => {
       disposed = true
       boxFit.dispose()
-      clearPreviewTerminalTimer(retryTimer)
       clearPreviewTerminalTimer(inputRefreshTimer)
       goneRetry.dispose()
       retryGonePtyRef.current = () => undefined
       reclaimGridRef.current = () => undefined
       horizontalReset.dispose()
       gridClaim.dispose()
-      offData?.()
+      localSubscription?.dispose()
       userInputDisposable?.dispose()
       disposeImeNativeTextBridge()
       disposeTerminalCompatibility?.()
       disposeKeyHandler?.()
       disposeInteractions()
       disposeNativeCopyGutterTrim?.()
-      if (remoteSession) {
-        remoteSession.dispose()
-      } else {
-        void window.api.terminalPreview.unsubscribe(ptyId)
-      }
+      remoteSession?.dispose()
       terminal?.dispose()
       terminalRef.current = null
     }

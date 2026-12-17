@@ -21,6 +21,7 @@ export function createPreviewGridClaim(args: {
 }): {
   requestNow: () => void
   reclaim: () => void
+  reset: () => void
   release: () => void
   schedule: () => void
   dispose: () => void
@@ -124,6 +125,13 @@ export function createPreviewGridClaim(args: {
       })
     },
     schedule,
+    reset: () => {
+      lastRequestedFit = null
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    },
     dispose: (): void => {
       disposed = true
       if (timer) {

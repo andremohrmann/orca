@@ -19,6 +19,7 @@ import { createMainLocaleSubsetPlugin } from './config/build-plugins/main-locale
 import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-english-source-guard'
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
+import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
@@ -56,8 +57,6 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
 
-const ORCA_UPDATE_FEED_REPO_LITERAL = resolveUpdateFeedRepoLiteral()
-
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
 )('./config/dark-build-switches.cjs')
@@ -65,6 +64,11 @@ const DARK_BUILD_DEFINES = darkBuildDefines()
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
 const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
+const appBuildDefines = {
+  ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+  ORCA_UPDATE_FEED_REPO: resolveUpdateFeedRepoLiteral(),
+  ...DARK_BUILD_DEFINES
+}
 
 function createStartupDiagnosticsBanner(chunkName: string): string {
   return `
@@ -187,7 +191,7 @@ export const electronViteConfig: UserConfig = {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
     plugins: [createSucraseUnusedTransformersPlugin()],
     build: {
-      // Use Rolldown’s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
+      // Use RolldownÃ¢â‚¬â„¢s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
       minify: MAIN_MINIFY,
       // Hidden maps omit sourceMappingURL because packaging strips them; release CI uploads maps for crash decoding.
       sourcemap: 'hidden',
@@ -206,7 +210,7 @@ export const electronViteConfig: UserConfig = {
         onwarn: ignoreIneffectiveDynamicImport,
         // CLI builds replace exported entries; keep their internals separate without moving startup paths.
         preserveEntrySignatures: 'exports-only',
-        // Electron and sidecar launchers require stable CommonJS paths despite Rolldown’s SSR ESM default.
+        // Electron and sidecar launchers require stable CommonJS paths despite RolldownÃ¢â‚¬â„¢s SSR ESM default.
         output: {
           // V8 stores a whole script as UTF-16 when any char is above U+00FF; escaping keeps sources one-byte (half the memory).
           charset: 'ascii',
@@ -234,9 +238,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_BUILD_IDENTITY: ORCA_BUILD_IDENTITY_LITERAL,
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
-      ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
-      ORCA_UPDATE_FEED_REPO: ORCA_UPDATE_FEED_REPO_LITERAL,
-      ...DARK_BUILD_DEFINES
+      ...appBuildDefines
     },
     resolve: {
       // Cloud contracts can resolve Zod from a separate install; bundle only the root copy.
@@ -263,11 +265,7 @@ export const electronViteConfig: UserConfig = {
     css: { lightningcss: { exclude: Features.DirSelector } },
     // Shared node_modules installs must not share dependency optimization state across worktrees.
     cacheDir: resolve('.cache/vite/renderer'),
-    define: {
-      ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
-      ORCA_UPDATE_FEED_REPO: ORCA_UPDATE_FEED_REPO_LITERAL,
-      ...DARK_BUILD_DEFINES
-    },
+    define: appBuildDefines,
     resolve: {
       alias: {
         ...markdownParserAliases,
@@ -282,6 +280,7 @@ export const electronViteConfig: UserConfig = {
     plugins: [
       react(reactPluginOptions()),
       tailwindcss(),
+      createRendererCssSupportedFallbacksPlugin(),
       createKatexWoff2OnlyPlugin(),
       createMinifyLocaleJsonPlugin(),
       createPdfjsViewerAssetsPlugin(),
@@ -305,7 +304,9 @@ export const electronViteConfig: UserConfig = {
       modulePreload: { polyfill: true },
       minify: 'oxc',
       target: 'es2022',
-      // Give pop-out dashboard its own HTML/React root with shared preload API; retain index or overriding input drops electron-vite’s default entry.
+      // Match Tailwind CSS v4's browser floor so Lightning CSS minify does not re-emit lab() fallbacks.
+      cssTarget: ['chrome111', 'safari16.4', 'firefox128'],
+      // Give pop-out dashboard its own HTML/React root with shared preload API; retain index or overriding input drops electron-viteÃ¢â‚¬â„¢s default entry.
       rollupOptions: {
         // Shared chunks must not import HTML entries that mount another React root.
         preserveEntrySignatures: 'strict',

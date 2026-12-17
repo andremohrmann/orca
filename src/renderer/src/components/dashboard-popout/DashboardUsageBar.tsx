@@ -18,7 +18,10 @@ import {
 import { getProviderDisplayName } from '../../../../shared/agent-usage/display/usage-provider-windows'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { getWindowSections, ProviderIcon } from '@/components/status-bar/usage/provider-usage-panel'
+import {
+  getWindowSections,
+  ProviderIcon
+} from '@/components/status-bar/usage/provider-usage-labels'
 import { getProviderUsageStatusLabel } from '../../../../shared/agent-usage/status-copy/usage-error-copy'
 import { usageBarClass } from '@/components/status-bar/usage/usage-health-tone'
 import { formatUsagePercentageLabel } from '@/components/status-bar/usage/usage-percentage-label'
