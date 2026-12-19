@@ -21,6 +21,9 @@ import {
 export { normalizeTagToVersion, isCustomReleaseTag }
 const updateFeedInfo = getUpdateFeedInfo()
 const MAX_MANIFEST_PROBE_CANDIDATES = 6
+// Well above a release cut's build and publish time. Atom <updated> follows release activity,
+// so a tag that is still unpublished after this long was abandoned.
+const ABANDONED_RELEASE_AGE_MS = 24 * 60 * 60 * 1000
 
 type ReleaseFeedTag = DatedReleaseTag
 
@@ -104,6 +107,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
   const probeManifestStatus = options.probeManifestStatus ?? getPlatformManifestStatus
   const skipDaemonProtocolHold = options.skipDaemonProtocolHold === true
   const signal = options.signal
+  const now = options.now ?? Date.now()
   if (maxTags <= 0) {
     return { tags: [], state: 'no-newer' }
   }
@@ -129,6 +133,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
     runningProtocol,
     probeManifestStatus,
     skipDaemonProtocolHold,
+    now,
     signal
   }
   const channelCandidates = candidates(tags)
@@ -138,7 +143,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
     }
     const older = await fetchOlderReleaseTagsWithStatus(
       (list) => candidates(list).length > 0,
-      options.now ?? Date.now(),
+      now,
       options
     )
     if (signal?.aborted || (older.tags === null && options.failOnHistoryError)) {
@@ -156,7 +161,6 @@ export async function fetchNewerReleaseTagsWithReadiness(
       resolveOptions
     )
   }
-  const now = options.now ?? Date.now()
   const cutoff = now - options.minReleaseAgeMs
   // Newest-first lists settle the delay at an aged-out newer release or our own release; an older
   // line's recent maintenance release does not prove that history is complete.
@@ -241,10 +245,11 @@ async function resolveNewerReleaseTags(
     runningProtocol: number
     probeManifestStatus: (tag: string, signal?: AbortSignal) => Promise<PlatformManifestStatus>
     skipDaemonProtocolHold: boolean
+    now: number
     signal?: AbortSignal
   }
 ): Promise<FetchNewerReleaseTagsBaseResult> {
-  const { runningProtocol, probeManifestStatus, skipDaemonProtocolHold, signal } = options
+  const { runningProtocol, probeManifestStatus, skipDaemonProtocolHold, now, signal } = options
   if (signal?.aborted) {
     return { tags: [], state: 'unavailable', unavailableReason: 'manifest' }
   }
@@ -261,22 +266,28 @@ async function resolveNewerReleaseTags(
     newestNewerIndex + MAX_MANIFEST_PROBE_CANDIDATES
   )
   const probed = await Promise.all(
-    probeCandidates.map(async ({ tag, version }) => {
+    probeCandidates.map(async ({ tag, version, releasedAt }) => {
       const manifest = await probeManifestStatus(tag, signal)
       const held =
         !skipDaemonProtocolHold &&
         isHeldForDaemonProtocol(currentVersion, runningProtocol, version, manifest)
-      return { tag, version, readiness: manifest.readiness, held }
+      const abandoned =
+        manifest.readiness === 'not-ready' &&
+        releasedAt !== null &&
+        now - releasedAt >= ABANDONED_RELEASE_AGE_MS
+      return { tag, version, readiness: manifest.readiness, held, abandoned }
     })
   )
-  // Held releases are skipped outright so they never become the offer, fallback, or last-good feed.
-  const manifestResults = probed.filter(({ held }) => !held)
+  // Held and abandoned releases are skipped outright so they never become the offer, fallback, or
+  // last-good feed, and never make a client wait.
+  const manifestResults = probed.filter(({ held, abandoned }) => !held && !abandoned)
   const daemonProtocolHeldTag = probed.find(({ held }) => held)?.tag
-  if (
-    daemonProtocolHeldTag &&
-    !manifestResults.some(({ version }) => compareVersions(version, currentVersion) > 0)
-  ) {
-    return { tags: [], state: 'no-newer', daemonProtocolHeldTag }
+  if (!manifestResults.some(({ version }) => compareVersions(version, currentVersion) > 0)) {
+    return {
+      tags: [],
+      state: 'no-newer',
+      ...(daemonProtocolHeldTag ? { daemonProtocolHeldTag } : { hadChannelCandidates: true })
+    }
   }
 
   const primaryIndex = manifestResults.findIndex(

@@ -1,3 +1,4 @@
+import { toComposedSearchQuery } from '../../../../../shared/quick-open/quick-open-path-search'
 import { createDashboardBoardProjection } from './agent-board-projection'
 import { dashboardCardIndex } from '../snapshot/dashboard-card-changes'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -104,13 +105,12 @@ export function AgentKanbanBoard({
     () => snapshot.cards.filter((card) => !card.hiddenFromLiveView),
     [snapshot.cards]
   )
-  const filteredCards = useMemo(
-    () =>
-      (view === 'live' ? liveCards : visibleCards).filter((card) =>
-        matchesDashboardCard(card, query.trim().toLowerCase(), filters)
-      ),
-    [view, liveCards, visibleCards, query, filters]
-  )
+  const filteredCards = useMemo(() => {
+    const searchQuery = toComposedSearchQuery(query.trim())
+    return (view === 'live' ? liveCards : visibleCards).filter((card) =>
+      matchesDashboardCard(card, searchQuery, filters)
+    )
+  }, [view, liveCards, visibleCards, query, filters])
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!hasRelativeTimestamps) {
@@ -194,7 +194,7 @@ export function AgentKanbanBoard({
     },
     [onRenameWorkspace]
   )
-  // Watching the open dialog counts as seeing state changes as they happen —
+  // Watching the open dialog counts as seeing state changes as they happen â€”
   // without this, an agent finishing while you watch would re-flag its card.
   useEffect(() => {
     if (dialogCard?.unseen) {

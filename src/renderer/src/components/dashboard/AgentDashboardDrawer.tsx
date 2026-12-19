@@ -25,11 +25,12 @@ import { useLiveDashboardSnapshot } from './snapshot/useLiveDashboardSnapshot'
 import { useAgentDashboardTelemetry } from './board/use-agent-dashboard-telemetry'
 import { useTranslate } from '@/i18n/use-translate'
 import { normalizeAgentDashboardView } from '../../../../shared/agent-dashboard-view'
+import { restoreFocusOnClose } from '@/lib/overlay-interaction/overlay-focus-ownership'
 import { resolveSidebarDrawerLeftEdge } from '@/components/sidebar/chrome/sidebar-drawer-left-edge'
 import { selectAppRailWidth, selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
 import { appStoreActions } from '@/store/actions'
 
-// Nested interactive overlays own Escape before the companion sheet; exclude the sheet’s own role=dialog marker.
+// Nested interactive overlays own Escape before the companion sheet; exclude the sheetâ€™s own role=dialog marker.
 const AGENT_BOARD_ESCAPE_BLOCKING_OVERLAY_SELECTOR = [
   '[data-slot="dropdown-menu-content"][data-state="open"]',
   '[data-slot="context-menu-content"][data-state="open"]',
@@ -152,11 +153,13 @@ export function AgentDashboardDrawer({
 
   // No Radix trigger exists for this store-driven drawer, so return focus only when unmount dropped it to body.
   const handleCloseAutoFocus = useCallback((event: Event) => {
-    event.preventDefault()
     const { opener, handoff } = focusReturnRef.current
-    if (!handoff && (!document.activeElement || document.activeElement === document.body)) {
-      opener?.focus({ preventScroll: true })
-    }
+    focusReturnRef.current = { opener: null, handoff: false }
+    restoreFocusOnClose(event, () => {
+      if (!handoff && (!document.activeElement || document.activeElement === document.body)) {
+        opener?.focus({ preventScroll: true })
+      }
+    })
   }, [])
   // Radix does not report close for unmounted menus; reset or the next drawer open could block outside dismissal.
   const close = useCallback(() => {
@@ -174,7 +177,7 @@ export function AgentDashboardDrawer({
   }
   const handleSheetOpenChange = useCallback(
     (nextOpen: boolean) => {
-      // Radix can request coordinate-free dismissal; allow only the drawer’s guarded Escape/outside/close paths.
+      // Radix can request coordinate-free dismissal; allow only the drawerâ€™s guarded Escape/outside/close paths.
       if (nextOpen) {
         setOpen(true)
       }
