@@ -206,7 +206,7 @@ it('asks an aged missing .git again only alongside a header re-check', async () 
   pathsExist.mockClear()
   await hover(provider, 2)
   expect(pathsExist.mock.calls).toHaveLength(1)
-  expect(pathsExist.mock.calls[0][0]).toEqual(
+  expect(pathsExist.mock.calls[0][0].map((path) => normalize(path))).toEqual(
     expect.arrayContaining([marker, join(app, 'src', 'missing.ts')])
   )
 })
