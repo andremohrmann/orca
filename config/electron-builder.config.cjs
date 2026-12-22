@@ -10,6 +10,10 @@ const {
 const { execFileSync } = require('node:child_process')
 const { join, resolve } = require('node:path')
 const {
+  WSL_BROWSER_NETWORK_RELAY_BUNDLE_NAME,
+  WSL_BROWSER_NETWORK_RELAY_VERSION_FILE
+} = require('../src/shared/browser/network/tunnels/wsl-browser-network-relay-contract.ts')
+const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions
 } = require('./scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs')
@@ -86,6 +90,12 @@ const {
   bundledRipgrepMacSignIgnore,
   finalizePackagedRipgrep
 } = require('./bundled-ripgrep-resources.cjs')
+const {
+  BUNDLED_BUN_AOT_MAC_SIGN_IGNORE,
+  assertBundledBunAotRuntimeReady,
+  stageBundledBunAotRuntime,
+  verifyBundledBunAotRuntimeSmoke
+} = require('./bundled-bun-aot-runtime.cjs')
 const {
   verifyPackagedWindowsNodePty
 } = require('./scripts/desktop-distribution/runtime-verification/verify-packaged-node-pty-job-ownership.cjs')
@@ -213,10 +223,11 @@ const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
   to: 'native-chat-visuals'
 }
-// SSH deploy resolves process.resourcesPath/relay; extraResources keeps bundles on real disk.
-const relayExtraResource = {
-  from: 'out/relay',
-  to: 'relay'
+// SSH hosts share the browser relay. Only Windows launches the other WSL helpers.
+const browserRelayResource = {
+  from: 'out/relay/wsl',
+  to: 'relay/wsl',
+  filter: [WSL_BROWSER_NETWORK_RELAY_BUNDLE_NAME, WSL_BROWSER_NETWORK_RELAY_VERSION_FILE]
 }
 // Bootstrap verifies/publishes immutable plugin bytes from ordinary directories.
 const bundledPluginResources = {
@@ -266,7 +277,6 @@ const commonExtraResources = [
     to: 'bin',
     filter: ['journal-file-lock', 'journal-file-lock.exe']
   },
-  relayExtraResource,
   orcadTemplateExtraResource,
   orcadTemplateNodeModulesExtraResource,
   ...bundledRipgrepExtraResources,
@@ -374,6 +384,7 @@ module.exports = {
     '!**/.vscode/*',
     // Repo inputs already bundled/copied through extraResources would bloat app.asar.
     '!src{,/**/*}',
+    '!out/desktop-bun-aot{,/**/*}',
     '!out/orcad{,/**/*}',
     // Never in app.asar: the template ships via orcadTemplateExtraResource; prebuilds are build inputs.
     '!out/orcad-*{,/**/*}',
@@ -410,6 +421,7 @@ module.exports = {
     // for decoding minified crash traces. The app never loads them (no
     // sourceMappingURL is emitted), and packing them would add ~34MB to app.asar.
     '!out/**/*.map',
+    '!out/mobile-web-sourcemaps/**',
     // Why: Vite's manifest is only used to project the paired web client.
     '!out/renderer/.vite{,/**/*}',
     // The installed browser serves its allowlisted assets from the unpacked renderer.
@@ -534,6 +546,10 @@ module.exports = {
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
     assertBundledRipgrepInstalled()
+    assertBundledBunAotRuntimeReady(
+      context.electronPlatformName,
+      normalizeElectronArchitecture(context.arch)
+    )
     assertProcessHostOutputBuilt()
     assertOrcadTemplateBuilt()
     assertMobileWebBundleBuilt(mobileWebBundleDir)
@@ -714,6 +730,13 @@ module.exports = {
       }
     }
     assertNoWindowsExecutablesInRuntimeNodeModules(resourcesDir, context.electronPlatformName)
+    const packagedArch = normalizeElectronArchitecture(context.arch)
+    // Stage before Linux glibc floor so bundled orca-runtime is held to the same arch and Ubuntu 20.04 floor.
+    const bundledBunAotPath = stageBundledBunAotRuntime({
+      resourcesDir,
+      platform: context.electronPlatformName,
+      arch: packagedArch
+    })
     // Gate native glibc floor after pruning foreign CPU variants; GLIBC_2.34 once broke Ubuntu 20.04 startup (#9902).
     let appImageNodeRuntime = null
     if (context.electronPlatformName === 'linux') {
@@ -732,6 +755,25 @@ module.exports = {
     const archEnumByNodeArch = { ia32: 0, x64: 1, armv7l: 2, arm64: 3 }
     const hostArchEnum = archEnumByNodeArch[process.arch]
     const canExecuteTargetArch = context.arch === hostArchEnum || context.arch === 4
+    if (context.electronPlatformName === 'darwin' && bundledBunAotPath) {
+      await signMacStandaloneHelper(
+        bundledBunAotPath,
+        'bun aot runtime',
+        context.packager,
+        resolve(__dirname, '../resources/build/entitlements.mac.plist')
+      )
+    }
+    const isUnsignedLocalVersionOverride =
+      Boolean(localBuildVersion) && !process.env.ORCA_WINDOWS_SIGNING_PROVIDER
+    verifyBundledBunAotRuntimeSmoke(bundledBunAotPath, {
+      platform: context.electronPlatformName,
+      arch: packagedArch,
+      canExecuteTargetArch,
+      expectedVersion: context.packager.appInfo.version,
+      allowedEmbeddedVersions: isUnsignedLocalVersionOverride
+        ? [context.packager.appInfo.version, rootPackageVersion]
+        : [context.packager.appInfo.version]
+    })
     if (context.electronPlatformName === 'win32') {
       verifyPackagedWindowsNodePty(resourcesDir, context.arch, { canExecuteTargetArch })
       verifyPackagedWindowsAgentHook(resourcesDir, context.arch)
@@ -787,6 +829,7 @@ module.exports = {
     }
     const { signedDarwinRipgrep } = await finalizePackagedOrcadTemplate(resourcesDir, {
       platform: context.electronPlatformName,
+      version: context.packager.appInfo.version,
       signMacBinary: (path) =>
         signMacStandaloneHelper(
           path,
@@ -872,7 +915,6 @@ module.exports = {
       )
       await packageMacTerminalHost(join(resourcesDir, '..', '..'), context)
     }
-    const packagedArch = normalizeElectronArchitecture(context.arch)
     verifyPackagedRustTerminalHostBoots(resourcesDir, {
       platform: context.electronPlatformName,
       arch: packagedArch,
@@ -921,6 +963,7 @@ module.exports = {
     ...(isUnsignedWinUpdateBuild ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
       ...commonExtraResources,
+      { from: 'out/relay', to: 'relay' },
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
@@ -990,6 +1033,7 @@ module.exports = {
       : {}),
     signIgnore: [
       ...bundledRipgrepMacSignIgnore,
+      ...BUNDLED_BUN_AOT_MAC_SIGN_IGNORE,
       ...orcadTemplateMacSignIgnore,
       // afterPack signs it before the orcad template hashes it.
       '/Contents/Resources/agent-browser-darwin-[^/]+$',
@@ -1007,6 +1051,7 @@ module.exports = {
     notarize: isMacRelease,
     extraResources: [
       ...commonExtraResources,
+      browserRelayResource,
       worktreeCowCloneExtraResource,
       ...createPlatformRustHelperResources('darwin'),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
@@ -1091,6 +1136,7 @@ module.exports = {
     },
     extraResources: [
       ...commonExtraResources,
+      browserRelayResource,
       worktreeCowCloneExtraResource,
       ...createPlatformRustHelperResources('linux'),
       ...createPackagedRuntimeNodeModuleResources('linux'),
