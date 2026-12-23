@@ -164,10 +164,12 @@ jobs:
           Upstream repository: stablyai/orca
           Custom branch: $env:CUSTOM_BRANCH@$(git rev-parse --short=12 HEAD)
           "@
+          Copy-Item "$env:OUTPUT_DIR\latest.yml" "$env:OUTPUT_DIR\stable.yml"
           gh release create "${{ steps.release.outputs.tag }}" `
             --repo "${{ github.repository }}" `
             "$env:OUTPUT_DIR\orca-windows-setup.exe" `
             "$env:OUTPUT_DIR\orca-windows-setup.exe.blockmap" `
+            "$env:OUTPUT_DIR\stable.yml" `
             "$env:OUTPUT_DIR\latest.yml" `
             --title "${{ steps.release.outputs.title }}" `
             --notes "$notes" `
@@ -188,7 +190,7 @@ jobs:
             throw 'Custom release was not marked as latest.'
           }
           $assetNames = @($release.assets | ForEach-Object { $_.name })
-          foreach ($required in @('orca-windows-setup.exe', 'orca-windows-setup.exe.blockmap', 'latest.yml')) {
+          foreach ($required in @('orca-windows-setup.exe', 'orca-windows-setup.exe.blockmap', 'latest.yml', 'stable.yml')) {
             if ($assetNames -notcontains $required) {
               throw "Custom release is missing asset $required."
             }
