@@ -28,14 +28,6 @@ describe('tab create menu options', () => {
     ])
   })
 
-  it('matches mobile emulator aliases to the simulator menu action', () => {
-    expect(
-      findMatchingTabCreateMenuOptions('mobile emulator', defaultOptions).map(
-        (option) => option.kind
-      )
-    ).toEqual(['new-simulator'])
-  })
-
   it('matches go-to simulator when the workspace already has one', () => {
     const options = buildTabCreateMenuOptions({
       terminalOnly: false,

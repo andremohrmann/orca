@@ -46,7 +46,7 @@ export type TerminalPreviewApi = {
   fit: (ptyId: string, cols: number, rows: number) => Promise<{ cols: number; rows: number } | null>
   /** Release the preview dialog's PTY grid claim without disconnecting its output stream. */
   releaseFit: (ptyId: string) => Promise<void>
-  ack: (ptyId: string, bytes: number) => void | Promise<void>
+  ack: (ptyId: string, bytes: number, discarded?: true) => void | Promise<void>
   unsubscribe: (ptyId: string) => Promise<void>
   onData: (callback: (payload: TerminalPreviewDataPayload) => void) => () => void
 }

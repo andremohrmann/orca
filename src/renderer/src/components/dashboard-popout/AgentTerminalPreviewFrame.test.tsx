@@ -35,7 +35,7 @@ describe('AgentTerminalPreviewFrame', () => {
       <AgentTerminalPreviewFrame
         containerRef={createRef<HTMLDivElement>()}
         terminalRef={terminalRef as never}
-        ptyGone={true}
+        ptyGone
         onClosedActivate={onClosedActivate}
         terminalTheme={null}
       />

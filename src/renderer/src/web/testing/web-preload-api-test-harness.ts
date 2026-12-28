@@ -1,7 +1,4 @@
 import { vi } from 'vitest'
-import type { PreloadApi } from '../../../../preload/api-types'
-
-export const TEST_COMMIT_OID = '0123456789abcdef0123456789abcdef01234567'
 
 export class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>()
@@ -50,57 +47,4 @@ export function installBrowserGlobals(userAgent = 'Linux'): {
   vi.stubGlobal('window', windowStub)
   vi.stubGlobal('navigator', { userAgent, hardwareConcurrency: 8 })
   return { window: windowStub, storage }
-}
-
-export async function installApi(userAgent?: string): Promise<{
-  api: PreloadApi
-  storage: MemoryStorage
-  window: Window & typeof globalThis
-}> {
-  const globals = installBrowserGlobals(userAgent)
-  const { installWebPreloadApi } = await import('../web-preload-api')
-  installWebPreloadApi()
-  return {
-    api: globals.window.api,
-    storage: globals.storage,
-    window: globals.window
-  }
-}
-
-export function writeStoredRuntimeEnvironment(storage: Storage, environmentId = 'web-env-1'): void {
-  storage.setItem(
-    'orca.web.runtimeEnvironment.v1',
-    JSON.stringify({
-      id: environmentId,
-      name: 'Test runtime',
-      createdAt: 1,
-      updatedAt: 1,
-      lastUsedAt: null,
-      runtimeId: null,
-      preferredEndpointId: `ws-${environmentId}`,
-      endpoints: [
-        {
-          id: `ws-${environmentId}`,
-          kind: 'websocket',
-          label: 'WebSocket',
-          endpoint: 'ws://127.0.0.1:1234',
-          deviceToken: 'token',
-          publicKeyB64: 'public-key'
-        }
-      ]
-    })
-  )
-}
-
-export function encodePairingCode(overrides: Record<string, unknown> = {}): string {
-  return Buffer.from(
-    JSON.stringify({
-      v: 2,
-      endpoint: 'wss://server.example:443',
-      deviceToken: 'server-token',
-      publicKeyB64: 'server-key',
-      ...overrides
-    }),
-    'utf8'
-  ).toString('base64url')
 }

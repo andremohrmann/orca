@@ -11,10 +11,8 @@ import {
   type UsagePercentageDisplay
 } from '../../../../shared/agent-usage/display/usage-percentage-display'
 import { normalizeStatusBarUsageMode } from '../../../../shared/status-bar/status-bar-usage-mode'
-import {
-  formatRateLimitWindowChipLabel,
-  formatWindowLabel
-} from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
+import { formatRateLimitWindowChipLabel } from '@/components/status-bar/usage/rate-limit-window-localized-label'
+import { formatWindowLabel } from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
 import { getProviderDisplayName } from '../../../../shared/agent-usage/display/usage-provider-windows'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -50,7 +48,7 @@ function dashboardUsageSection(provider: ProviderRateLimits, t: Translate): Usag
   if (tightest.window === provider.fableWeekly) {
     return { ...tightest, label: t('dashboardPopout.usage.fable', 'Fable') }
   }
-  return { ...tightest, label: formatRateLimitWindowChipLabel(tightest.window) }
+  return { ...tightest, label: formatRateLimitWindowChipLabel(tightest.window, undefined, t) }
 }
 
 function windowLabel(provider: ProviderRateLimits, section: UsageSection, t: Translate): string {

@@ -378,11 +378,7 @@ if ($StampCustomVersion) {
 if (!$SkipValidation) {
   Invoke-Native 'Validate web types' pnpm @('run', 'typecheck:web')
   Invoke-Native 'Run dashboard focused tests' pnpm @(
-    'exec',
-    'vitest',
-    'run',
-    '--config',
-    'config/vitest.config.ts',
+    'test',
     '--maxWorkers',
     '2',
     '--testTimeout',

@@ -60,7 +60,8 @@ export function launchWarpTab(
         })
       : undefined
   const useWindowsCli = platform === 'win32' && !isWslShellName(shell)
-  const result = runQuickCommandInNewTab({
+  runQuickCommandInNewTab({
+    onTabCreated: onCreated,
     worktreeId,
     groupId,
     command: {
@@ -71,7 +72,4 @@ export function launchWarpTab(
       appendEnter: true
     }
   })
-  if (result) {
-    onCreated?.(result.tabId)
-  }
 }

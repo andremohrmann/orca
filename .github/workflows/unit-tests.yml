@@ -25,4 +25,7 @@ jobs:
           native-runtime: node
 
       - name: Test clients and servers across releases
-        run: pnpm exec vitest run --config config/vitest.config.ts tests/e2e/cross-version-wire/
+        run: pnpm test tests/e2e/cross-version-wire/ --maxWorkers=2
+
+      - name: Run xterm unit tests
+        run: pnpm --dir src/packages/xterm/ run test

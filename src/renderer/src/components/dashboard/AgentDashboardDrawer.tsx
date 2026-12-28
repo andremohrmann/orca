@@ -103,6 +103,7 @@ function AgentDashboardDrawerBody({
       onRevealAgent={handleRevealAgent}
       onAssignWorkspaceStatus={handleAssignWorkspaceStatus}
       onRenameWorkspace={handleRenameWorkspace}
+      onDialogWorktreeChange={appStoreActions.setAgentDashboardDialogWorktreeId}
       onBrowserForeground={onFocusHandoff}
       onClose={onClose}
       headerActions={

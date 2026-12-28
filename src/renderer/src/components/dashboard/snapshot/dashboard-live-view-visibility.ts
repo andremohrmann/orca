@@ -10,9 +10,9 @@ import {
 import {
   sidebarWorkspaceRowFilters,
   selectSidebarFilterState
-} from '../../sidebar/worktree-list/controls/sidebar-filter-actions'
-import { buildDesktopWorkspaceRowFactReader } from '../../sidebar/worktree-list/listing/desktop-workspace-row-facts'
-import { buildVisibleWorktreeOptionsFromState } from '../../sidebar/worktree-list/listing/visible-worktree-options-from-state'
+} from '@/lib/workspace/sidebar-visibility/sidebar-filter-actions'
+import { buildDesktopWorkspaceRowFactReader } from '@/lib/workspace/sidebar-visibility/desktop-workspace-row-facts'
+import { buildVisibleWorktreeOptionsFromState } from '@/lib/workspace/sidebar-visibility/visible-worktree-options-from-state'
 import { filterWorkspaceRows } from '../../../../../shared/workspace-view/workspace-row-filters'
 import { filterFolderWorkspacesForVisibleHosts } from '../../../../../shared/sidebar-list/hosts/host-filtering'
 import { filterFolderWorkspacesFromOtherDevices } from '../../../../../shared/workspace-view/workspace-creator-visibility'
@@ -26,7 +26,7 @@ import {
   parseRemoteRuntimePtyId
 } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { parseAppSshPtyId } from '../../../../../shared/remote-runtime/ssh/ssh-pty-id'
-import type { ActiveDashboardWorkspace } from './dashboard-snapshot-workspaces'
+import type { ActiveDashboardWorkspace } from '@/store/slices/agent-status/projection/dashboard-snapshot-workspaces'
 import type { DashboardCard } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 
 export type DashboardLiveViewVisibility = (

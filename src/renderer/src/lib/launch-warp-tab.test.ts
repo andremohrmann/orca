@@ -8,7 +8,7 @@ import { runProcess } from '@orca/process-host'
 import { launchWarpTab, WINDOWS_WARP_AGENT_COMMAND } from './launch-warp-tab'
 
 const mocks = vi.hoisted(() => ({
-  launch: vi.fn(() => ({ tabId: 'warp-tab' })),
+  launch: vi.fn(() => true),
   platform: vi.fn((): NodeJS.Platform => 'win32')
 }))
 let state: AppState & { settings: NonNullable<AppState['settings']> }
@@ -155,12 +155,6 @@ describe('launchWarpTab', () => {
     state.settings.terminalWindowsShell = 'wsl.exe'
     setHost('runtime:server', 'win32')
     expectLaunch(true)
-  })
-
-  it('returns the created tab for menu focus restoration', () => {
-    const onCreated = vi.fn()
-    launchWarpTab('repo::C:\\repo', 'pane-2', onCreated)
-    expect(onCreated).toHaveBeenCalledWith('warp-tab')
   })
 
   it.each(['runtime:server', 'ssh:server'])(

@@ -16,12 +16,12 @@ export function AgentLiveGridTerminal({
       ptyId={card.ptyId}
       terminalInput={card.terminalInput ?? null}
       terminalLinks={card.terminalLinks ?? null}
-      claimGrid={true}
+      claimGrid
       releaseGridOnWindowBlur={false}
       refreshAfterInput={false}
       scaleToFit={false}
       autoFocus={false}
-      textWhenUnfocused={true}
+      textWhenUnfocused
       onClosedActivate={() =>
         onRevealAgent({
           repoId: card.repoId,

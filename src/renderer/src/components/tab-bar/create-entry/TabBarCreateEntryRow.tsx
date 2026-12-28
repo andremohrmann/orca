@@ -1,7 +1,7 @@
 import { WarpIcon } from '../../icons/WarpIcon'
-import React, { useEffect, useRef, useState } from 'react'
 import { tabAgentLaunchOptionDisabled } from './tab-agent-launch-options'
-import { terminalPendingLabel } from '../../agent/launch-menu/new-tab-agent-menu-model'
+import { terminalPendingLabel } from '@/lib/agent-session/launch/new-tab/new-tab-agent-menu-model'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   FilePlus,
   FileText,
@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Search,
   Smartphone,
+  TabletSmartphone,
   TerminalSquare
 } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
@@ -44,7 +45,7 @@ export function EntryStatusRow({
   message: string
 }): React.JSX.Element {
   return (
-    <div className="flex min-h-6 items-center gap-1.5 rounded-[7px] px-1 text-[11px] leading-5 text-muted-foreground">
+    <div className="flex min-h-9 items-center gap-2 rounded-[7px] px-2 py-1.5 text-xs leading-4 text-muted-foreground">
       {loading ? <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" /> : null}
       <span className="truncate">{message}</span>
     </div>
@@ -132,12 +133,12 @@ export function EntryActionRow({
       aria-selected={selected}
       disabled={launchDisabled}
       className={cn(
-        // Why min-w-0: a long agent setup must truncate so the row's › stays inside the menu.
-        'flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[7px] px-1 text-left text-[11px] leading-5 font-normal outline-none disabled:cursor-not-allowed',
+        // Why min-w-0: a long agent setup must truncate so the row's â€º stays inside the menu.
+        'flex h-9 w-full min-w-0 items-center gap-2 rounded-[7px] px-2 text-left text-[13px] leading-4 font-normal outline-none disabled:cursor-not-allowed',
         // The launch-row trigger already dims a disabled setup row.
         !(setupEntry && rowDisabled) && 'disabled:opacity-50',
         setupEntry
-          ? // The submenu row owns the highlight so it spans the › segment.
+          ? // The submenu row owns the highlight so it spans the â€º segment.
             cn(
               'rounded-r-none',
               selected
@@ -196,7 +197,7 @@ export function EntryActionRow({
           onUse={onUseAgent}
           returnFocus={focusSearchInput}
           renderAnchor={(trigger) => (
-            // Why role none: the search input drives these listbox options; the › carries the submenu semantics.
+            // Why role none: the search input drives these listbox options; the â€º carries the submenu semantics.
             <div
               role="none"
               data-agent-launch-row
@@ -214,7 +215,7 @@ export function EntryActionRow({
                 }
               }}
               onClick={(event) => {
-                // The option button launches; only the › opens setup.
+                // The option button launches; only the â€º opens setup.
                 event.preventDefault()
               }}
             >
@@ -297,6 +298,8 @@ function getActionPresentation(
         <FileText className="size-3.5 shrink-0" aria-hidden="true" />
       ) : option.option.kind === 'new-simulator' || option.option.kind === 'go-to-simulator' ? (
         <Smartphone className="size-3.5 shrink-0" aria-hidden="true" />
+      ) : option.option.kind === 'choose-simulator-device' ? (
+        <TabletSmartphone className="size-3.5 shrink-0" aria-hidden="true" />
       ) : (
         <TerminalSquare className="size-3.5 shrink-0" aria-hidden="true" />
       )
