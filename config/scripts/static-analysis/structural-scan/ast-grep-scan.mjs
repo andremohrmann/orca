@@ -38,6 +38,14 @@ export function scanAstGrep(
     maxBuffer: 256 * 1024 * 1024,
     windowsHide: true
   })
+  if (paths.length > 1 && ['ENAMETOOLONG', 'E2BIG'].includes(result.error?.code)) {
+    const middle = Math.ceil(paths.length / 2)
+    const options = { filter, globs, threads }
+    return [
+      ...scanAstGrep(root, { ...options, paths: paths.slice(0, middle) }),
+      ...scanAstGrep(root, { ...options, paths: paths.slice(middle) })
+    ]
+  }
   if (result.error) {
     throw result.error
   }

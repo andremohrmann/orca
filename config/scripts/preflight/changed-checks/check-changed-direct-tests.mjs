@@ -96,17 +96,27 @@ export function splitUnitTestInputs(files, listDirectory = () => []) {
 }
 
 function grepTestFiles(root, { mobileOnly, includeUntracked }, syntax, pattern) {
+  // Large merges exceed argv limits. Scan all test candidates with the same import matcher.
+  const listAll = pattern.length > 16_000
   return spawnSync(
     'git',
     [
-      'grep',
-      '--no-color',
-      ...(includeUntracked ? ['--untracked', '--no-recurse-submodules'] : []),
-      '-l',
-      '-z',
-      syntax,
-      '-e',
-      pattern,
+      ...(listAll
+        ? [
+            'ls-files',
+            '-z',
+            ...(includeUntracked ? ['--cached', '--others', '--exclude-standard'] : [])
+          ]
+        : [
+            'grep',
+            '--no-color',
+            ...(includeUntracked ? ['--untracked', '--no-recurse-submodules'] : []),
+            '-l',
+            '-z',
+            syntax,
+            '-e',
+            pattern
+          ]),
       '--',
       ...(mobileOnly
         ? [':(glob)mobile/**/*.test.*']
@@ -146,7 +156,9 @@ function selectDirectTests(root, related, options) {
       error: (grep.stderr || grep.error?.message || `git grep exited ${grep.status}`).trim()
     }
   }
-  const candidates = (grep.stdout ?? '').split('\0').filter(isUnitTestFile)
+  const candidates = (grep.stdout ?? '')
+    .split('\0')
+    .filter((file) => isUnitTestFile(file) && existsSync(path.join(root, file)))
   for (const file of selectImportingTests(root, sources, candidates)) {
     direct.add(file)
   }

@@ -2,6 +2,7 @@ import type { AutomaticSwitchStop } from './automatic-switch-adapter'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from 'vitest'
+import { hardenWindowsCredentialPath } from '#shared/secure-storage/windows-credential-file-io'
 import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
 import { antigravityHostAccountHome } from '../../antigravity/acp/antigravity-host-acp'
 import { credential } from '../../antigravity/accounts/native-account-test-fixtures'
@@ -81,6 +82,9 @@ export async function createAgyHarness(
   const directory = join(root, '.gemini', 'antigravity-cli')
   const path = join(directory, 'antigravity-oauth-token')
   await mkdir(directory, { recursive: true })
+  if (process.platform === 'win32') {
+    expect(await hardenWindowsCredentialPath(directory, true)).toBe(true)
+  }
   let vault: AntigravityAccountVault = {
     selectedAccountId: options.selectedAccountId ?? 'a',
     accounts: options.accounts ?? [

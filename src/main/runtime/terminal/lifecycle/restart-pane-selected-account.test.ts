@@ -612,6 +612,11 @@ describe('main restarting a Codex pane after a manual account switch', () => {
       homeRoute: 'account-home'
     })
 
+    if (realPlatform === 'win32') {
+      vi.spyOn(writerLocks, 'startCodexThreadLockProbe')
+        .mockResolvedValueOnce({ answer: 'held' })
+        .mockResolvedValueOnce({ answer: 'idle' })
+    }
     const beforeRestart = env.launches()
     const reply = await env.applyRestart()
     expect(reply).toMatchObject({ ok: true, result: { ptyId: expect.any(String) } })
