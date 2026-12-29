@@ -458,6 +458,13 @@ function runOxlintScan(root, scan, files, cwd = root, env = process.env) {
     [...prefixArgs, ...scan.args, ...threadArguments(files.length), '--format', 'json', ...files],
     { cwd, env, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, windowsHide: true }
   )
+  if (files.length > 1 && ['ENAMETOOLONG', 'E2BIG'].includes(result.error?.code)) {
+    const middle = Math.ceil(files.length / 2)
+    return [
+      ...runOxlintScan(root, scan, files.slice(0, middle), cwd, env),
+      ...runOxlintScan(root, scan, files.slice(middle), cwd, env)
+    ]
+  }
   if (result.error) {
     throw result.error
   }
