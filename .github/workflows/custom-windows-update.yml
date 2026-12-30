@@ -80,8 +80,12 @@ jobs:
 
       - name: Enable pinned pnpm
         run: |
-          npm install --global corepack@0.34.6
-          corepack enable
+          $prefix = Join-Path $env:RUNNER_TEMP 'orca-corepack'
+          npm install --global --prefix $prefix corepack@0.34.6
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$prefix/corepack.cmd" enable pnpm --install-directory $prefix
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $prefix >> $env:GITHUB_PATH
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
