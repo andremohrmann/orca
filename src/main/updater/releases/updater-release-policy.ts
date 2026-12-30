@@ -1,4 +1,3 @@
-import { getUpdateFeedInfo } from '../../../shared/update-feed-info'
 import { managesUpdates } from '../../../shared/orca-profiles/orca-cloud-team-policy'
 import { isDeepStrictEqual } from 'node:util'
 import { isPerfPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
@@ -7,7 +6,6 @@ import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import {
   getVersionChannel,
-  isCustomVersion,
   hasDedicatedReleaseRepo,
   normalizeTagToVersion,
   type ReleaseChannel
@@ -189,10 +187,6 @@ export function releaseSelectionPolicy({
     delayDays,
     ...(minimumVersion ? { minimumVersion } : {})
   }
-}
-
-export function usesCustomReleaseFeed(version: string): boolean {
-  return getUpdateFeedInfo().isCustom || isCustomVersion(version)
 }
 
 /** Stateless client check on updater.install: enforces disableUpdates and team version constraints. */

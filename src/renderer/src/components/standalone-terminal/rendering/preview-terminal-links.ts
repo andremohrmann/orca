@@ -5,7 +5,11 @@ import {
   createFilePathLinkProvider,
   type LinkHandlerDeps
 } from '@/components/terminal-pane/links/files/terminal-link-handlers'
-import { getTerminalFileOpenHint } from '@/components/terminal-pane/links/terminal-link-open-hints'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { PaneLinkTooltip } from '@/lib/pane-manager/terminal-links/pane-link-tooltip'
+import { TerminalLinkTooltip } from '@/components/terminal-pane/links/TerminalLinkTooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { openFilePathLinkAtBufferPosition } from '@/components/terminal-pane/links/files/terminal-file-link-hit-testing'
 import { openHttpLinkAtBufferPosition } from '@/components/terminal-pane/links/http/terminal-url-link-hit-testing'
 import { getTerminalBufferPositionForMouseEvent } from '@/components/terminal-pane/input/pointer/terminal-mouse-buffer-position'
@@ -43,7 +47,7 @@ function previewLinkDeps(
   terminal: Terminal,
   links: DashboardCardTerminalLinks,
   pathExistsCache: TerminalPathExistsCache,
-  linkTooltip: HTMLElement
+  linkTooltip: PaneLinkTooltip
 ): LinkHandlerDeps {
   return {
     worktreeId: links.worktreeId,
@@ -129,10 +133,6 @@ export function installPreviewTerminalLinks(
   installGuardedLinkProviderRegistration(terminal)
   const disposables: IDisposable[] = []
   const pathExistsCache: TerminalPathExistsCache = new Map()
-  const linkTooltip = document.createElement('div')
-  linkTooltip.className = 'pane-link-tooltip xterm-hover'
-  linkTooltip.style.display = 'none'
-  terminal.element?.parentElement?.appendChild(linkTooltip)
 
   const withLinks = <T>(callback: (links: DashboardCardTerminalLinks) => T): T | undefined => {
     const links = deps?.getTerminalLinks()
@@ -199,11 +199,24 @@ export function installPreviewTerminalLinks(
   }
   const links = deps?.getTerminalLinks()
   if (links) {
+    const linkTooltip = new PaneLinkTooltip(terminal)
+    const tooltipRoot = createRoot(document.createDocumentFragment())
+    tooltipRoot.render(
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(TerminalLinkTooltip, { tooltip: linkTooltip })
+      )
+    )
+    disposables.push({
+      dispose: () => {
+        linkTooltip.dismiss()
+        tooltipRoot.unmount()
+      }
+    })
     const linkDeps = previewLinkDeps(terminal, links, pathExistsCache, linkTooltip)
     disposables.push(
-      terminal.registerLinkProvider(
-        createFilePathLinkProvider(1, linkDeps, getTerminalFileOpenHint(false))
-      ),
+      terminal.registerLinkProvider(createFilePathLinkProvider(1, linkDeps)),
       installPreviewDirectLinkClickFallback(terminal, linkDeps, links)
     )
   }
@@ -211,6 +224,5 @@ export function installPreviewTerminalLinks(
     for (const disposable of disposables) {
       disposable.dispose()
     }
-    linkTooltip.remove()
   }
 }

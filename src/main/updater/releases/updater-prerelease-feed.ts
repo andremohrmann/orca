@@ -19,7 +19,6 @@ import {
   isCustomVersion as isCustomReleaseTag
 } from '../../../shared/updater/release-channel'
 export { normalizeTagToVersion, isCustomReleaseTag }
-const updateFeedInfo = getUpdateFeedInfo()
 const MAX_MANIFEST_PROBE_CANDIDATES = 6
 // Well above a release cut's build and publish time. Atom <updated> follows release activity,
 // so a tag that is still unpublished after this long was abandoned.
@@ -28,6 +27,10 @@ const ABANDONED_RELEASE_AGE_MS = 24 * 60 * 60 * 1000
 export const REMOTE_SERVER_FEED_WAIT_MS = 15_000
 
 type ReleaseFeedTag = DatedReleaseTag
+
+export function usesCustomReleaseFeed(version: string): boolean {
+  return getUpdateFeedInfo().isCustom || isCustomReleaseTag(version)
+}
 
 export function isPerfPrereleaseTag(tag: string): boolean {
   const version = normalizeTagToVersion(tag)
@@ -109,7 +112,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
     return { tags: [], state: 'unavailable', unavailableReason: 'feed' }
   }
 
-  const customChannel = updateFeedInfo.isCustom || isCustomReleaseTag(currentVersion)
+  const customChannel = usesCustomReleaseFeed(currentVersion)
   const minimum = options.minimumVersion
   const candidates = (list: ReleaseFeedTag[]): ReleaseFeedTag[] => {
     const channel = selectChannelCandidates(

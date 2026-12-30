@@ -15,11 +15,6 @@ import {
   buildTableCellLogicalLines,
   findTableCellFileLinksOnRow
 } from './terminal-table-cell-file-links'
-import { shouldOpenTerminalFileWithSystemDefault } from '../../host-files/terminal-file-path-mapping'
-import {
-  isHtmlFilePath,
-  localHtmlFileDestinations
-} from '@/lib/files/open/local-html-file-destinations'
 import {
   fileLinkTargetExists,
   mayCheckFileLinkTargetUnprompted,
@@ -30,12 +25,6 @@ import {
   rangeForParsedFileLink,
   type WrappedLogicalLine
 } from '../../../../../../shared/terminal/links/wrapped-terminal-link-ranges'
-import {
-  getTerminalHtmlFileOpenHint,
-  getTerminalOrcaFileOpenHint,
-  getTerminalWorktreePathOpenHint,
-  getTerminalFileOpenHint
-} from '../terminal-link-open-hints'
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { getTerminalBufferPositionForMouseEvent } from '../../input/pointer/terminal-mouse-buffer-position'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'
@@ -104,12 +93,12 @@ export function fileLinkHandlers(
   target: FileLinkTarget,
   runtimeEnvironmentId: string | null,
   terminalHandle: string | null,
-  openLinkHint: string,
+  range: ILink['range'],
   reply?: { isBufferValid: () => boolean }
 ): Pick<ILink, 'activate' | 'hover' | 'leave'> {
   const { worktreeId, worktreePath } = deps
   const { id: paneId, linkTooltip } = pane
-  const { absolutePath: mappedPath, fileContext } = target
+  const { absolutePath: mappedPath } = target
   return {
     activate: (event) => {
       if (reply && !reply.isBufferValid()) {
@@ -137,35 +126,12 @@ export function fileLinkHandlers(
         pane.terminal.clearSelection?.()
       }
     },
-    hover: () => {
-      // Only local paths can use the Shift+modifier OS escape hatch.
-      const canOpenWithSystemDefault = shouldOpenTerminalFileWithSystemDefault(fileContext)
-      const showActions = deps.getLinkActionContext
-        ? deps.getLinkActionContext(paneId) !== null
-        : true
-      const hint = target.isKnownWorktreeRoot
-        ? getTerminalWorktreePathOpenHint(canOpenWithSystemDefault, showActions)
-        : canOpenWithSystemDefault
-          ? isHtmlFilePath(mappedPath)
-            ? getTerminalHtmlFileOpenHint(localHtmlFileDestinations(), showActions)
-            : showActions
-              ? openLinkHint
-              : getTerminalFileOpenHint(false)
-          : getTerminalOrcaFileOpenHint(showActions)
-      linkTooltip.textContent = `${mappedPath} (${hint})`
-      linkTooltip.style.display = ''
-    },
-    leave: () => {
-      linkTooltip.style.display = 'none'
-    }
+    hover: (event) => linkTooltip.show(event, range, mappedPath),
+    leave: () => linkTooltip.hide()
   }
 }
 
-export function createFilePathLinkProvider(
-  paneId: number,
-  deps: LinkHandlerDeps,
-  openLinkHint: string
-): ILinkProvider {
+export function createFilePathLinkProvider(paneId: number, deps: LinkHandlerDeps): ILinkProvider {
   const { startupCwd, managerRef, pathExistsCache, worktreePath } = deps
   return {
     provideLinks: (bufferLineNumber, callback) => {
@@ -241,7 +207,7 @@ export function createFilePathLinkProvider(
                 target,
                 linkHost.runtimeEnvironmentId,
                 terminalHandle,
-                openLinkHint
+                range
               )
             }
           }

@@ -98,12 +98,13 @@ export function installPtyResizeGeometry(session: PtyResizeGeometrySession): voi
         documentVisible: document.visibilityState !== 'hidden',
         documentFocused: document.hasFocus()
       })
+      if (!shouldClaim && !isRemoteRuntimePtyId(currentPtyId)) {
+        // Live View needs the host grid to restore when it releases this pane.
+        window.api.pty.reportGeometry(currentPtyId, proposed.cols, proposed.rows)
+      }
       if (shouldClaim) {
         session.viewportClaim.resizeTerminal(proposed.cols, proposed.rows)
         session.transport.resize(proposed.cols, proposed.rows, { claim: true })
-      } else if (!isRemoteRuntimePtyId(currentPtyId)) {
-        // Why: an unfocused host must not steal the grid, but its latest DOM measurement is still the authoritative target when Live View releases it.
-        window.api.pty.reportGeometry(currentPtyId, proposed.cols, proposed.rows)
       }
       return
     }

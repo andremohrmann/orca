@@ -6,7 +6,6 @@ import type {
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import {
   clampUsedPercent,
-  getDisplayedUsagePercentage,
   normalizeUsagePercentageDisplay,
   type UsagePercentageDisplay
 } from '../../../../shared/agent-usage/display/usage-percentage-display'
@@ -14,14 +13,13 @@ import { normalizeStatusBarUsageMode } from '../../../../shared/status-bar/statu
 import { formatRateLimitWindowChipLabel } from '@/components/status-bar/usage/rate-limit-window-localized-label'
 import { formatWindowLabel } from '../../../../shared/agent-usage/rate-limits/rate-limit-window-label'
 import { getProviderDisplayName } from '../../../../shared/agent-usage/display/usage-provider-windows'
-import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   getWindowSections,
   ProviderIcon
 } from '@/components/status-bar/usage/provider-usage-labels'
 import { getProviderUsageStatusLabel } from '../../../../shared/agent-usage/status-copy/usage-error-copy'
-import { usageBarClass } from '@/components/status-bar/usage/usage-health-tone'
+import { UsageBar } from '@/components/status-bar/usage/usage-meter'
 import { formatUsagePercentageLabel } from '@/components/status-bar/usage/usage-percentage-label'
 
 type UsageSection = { label: string; window: RateLimitWindow }
@@ -103,7 +101,6 @@ function UsageProviderMeter({
   }
 
   const used = clampUsedPercent(section.window.usedPercent)
-  const shown = getDisplayedUsagePercentage(section.window.usedPercent, display)
   return (
     <span
       className="inline-flex items-center gap-1.5"
@@ -116,12 +113,7 @@ function UsageProviderMeter({
       {!compact ? (
         <span className="text-muted-foreground/70">{windowLabel(provider, section, t)}</span>
       ) : null}
-      <span className="h-[5px] w-8 overflow-hidden rounded-full bg-muted">
-        <span
-          className={cn('block h-full rounded-full', usageBarClass(used, 'health'))}
-          style={{ width: `${shown}%` }}
-        />
-      </span>
+      <UsageBar usedPercent={used} display={display} tone="health" className="h-[5px] w-8" />
       <span className="tabular-nums">{formatUsagePercentageLabel(used, display, t)}</span>
       {provider.status === 'error' ? (
         <AlertTriangle className="size-3 text-muted-foreground/80" />

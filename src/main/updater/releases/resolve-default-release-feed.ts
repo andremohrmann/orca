@@ -5,13 +5,12 @@ import { ReleaseFeedPreflightError } from '../lifecycle/updater-state'
 import type { UpdateCheckVariant } from '../lifecycle/updater-types'
 import { createPrereleaseFallbackContext } from './updater-fallback'
 import { fetchLatestStableReleaseTag } from './updater-latest-stable-release'
-import { fetchNewerReleaseTagsWithReadiness } from './updater-prerelease-feed'
-import { toDelayedUpdate } from './updater-release-delay'
 import {
-  releaseSelectionPolicy,
-  usesCustomReleaseFeed,
-  type TeamUpdatePolicy
-} from './updater-release-policy'
+  fetchNewerReleaseTagsWithReadiness,
+  usesCustomReleaseFeed
+} from './updater-prerelease-feed'
+import { toDelayedUpdate } from './updater-release-delay'
+import { releaseSelectionPolicy, type TeamUpdatePolicy } from './updater-release-policy'
 import { getReleaseDownloadUrl } from './updater-release-readiness'
 
 export type ResolveDefaultReleaseFeedParams = {
