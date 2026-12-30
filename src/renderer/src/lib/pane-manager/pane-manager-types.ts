@@ -135,7 +135,10 @@ export type ManagedPane = {
   terminal: Terminal
   container: HTMLElement
   linkTooltip: PaneLinkTooltip
-  fitAddon: FitAddon
+  fitAddon: FitAddon & {
+    recordFit?: (source?: 'geometry-report') => void
+    adoptPrewarmGrid?: (pane: ManagedPane, cols: number, rows: number) => void
+  }
   searchAddon: SearchAddon
   getLoadedSearchAddon?: () => SearchAddon | null
   serializeAddon: SerializeAddon
