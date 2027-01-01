@@ -45,6 +45,15 @@ export function isValidEventDeliveryRule(value: unknown): value is EventDelivery
 
 // Existing keys on main are grandfathered; every newly added eventSchemas key must declare a rule here.
 export const eventDeliveryRules: Readonly<Partial<Record<EventName, EventDeliveryRule>>> = {
+  account_page_action: { mode: 'single', maxPerDay: 20 },
+  automatic_account_switch_provider_changed: { mode: 'single', maxPerDay: 20 },
+  automation_limit_run_ended: { mode: 'single', maxPerDay: 20 },
+  chat_move_result: { mode: 'single', maxPerDay: 20 },
+  pull_request_page_action: { mode: 'single', maxPerDay: 20 },
+  pull_request_page_opened: { mode: 'single', maxPerDay: 20 },
+  terminal_account_refused: { mode: 'single', maxPerDay: 20 },
+  usage_daily: { mode: 'single', maxPerDay: 20 },
+  wsl_account_delivery: { mode: 'single', maxPerDay: 20 },
   slow_process_start: { mode: 'single', maxPerDay: 4 },
   appimage_copy_missing: { mode: 'single', maxPerDay: 1 },
   model_catalog_relist: { mode: 'single', maxPerDay: 20 }

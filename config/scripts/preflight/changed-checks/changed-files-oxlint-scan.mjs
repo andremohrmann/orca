@@ -2,11 +2,14 @@ import { spawnSync } from 'node:child_process'
 import { resolveOxlintInvocation } from '../../tool-invocation/oxlint-cli-invocation.mjs'
 import { threadArguments } from '../../tool-invocation/few-files-threads.mjs'
 
-function parseOxlintOutput(stdout, label) {
+function parseOxlintOutput(result, label) {
+  const { stdout, stderr, status, signal } = result
   const start = stdout.indexOf('{')
   const end = stdout.lastIndexOf('}')
   if (start === -1 || end === -1) {
-    throw new Error(`${label} did not return Oxlint JSON output.`)
+    throw new Error(
+      `${label} returned no Oxlint JSON (exit ${signal ?? status}): ${stderr.trim() || stdout.trim()}`
+    )
   }
   return JSON.parse(stdout.slice(start, end + 1))
 }
@@ -32,5 +35,5 @@ export function runOxlintScan(root, scan, files, cwd = root, env = process.env) 
     process.stderr.write(result.stderr)
     throw new Error(`${scan.label} failed before producing diagnostics.`)
   }
-  return parseOxlintOutput(result.stdout, scan.label).diagnostics ?? []
+  return parseOxlintOutput(result, scan.label).diagnostics ?? []
 }
