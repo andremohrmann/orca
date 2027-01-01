@@ -9,7 +9,7 @@ import { preferLongestNonOverlappingMatches } from '../../../../../../shared/tex
 import {
   buildCandidateLogicalLinesForBufferPosition,
   extractLogicalLineFileLinkReadings
-} from '../../../../../../shared/terminal/links/terminal-link-buffer-hit-testing'
+} from '#shared/terminal/links/terminal-link-buffer-hit-testing'
 import { openFilePathLinkAtBufferPosition } from './terminal-file-link-hit-testing'
 import {
   buildTableCellLogicalLines,
@@ -24,7 +24,7 @@ import { probeRepoRootFileLinkHost } from './terminal-file-link-repo-root'
 import {
   rangeForParsedFileLink,
   type WrappedLogicalLine
-} from '../../../../../../shared/terminal/links/wrapped-terminal-link-ranges'
+} from '#shared/terminal/links/wrapped-terminal-link-ranges'
 import { isTerminalLinkDirectActivation } from '../gestures/terminal-link-activation'
 import { getTerminalBufferPositionForMouseEvent } from '../../input/pointer/terminal-mouse-buffer-position'
 import type { TerminalLinkActionContext } from '../terminal-link-action-request'

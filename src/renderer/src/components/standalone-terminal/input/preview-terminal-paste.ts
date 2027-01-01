@@ -1,4 +1,3 @@
-import { noteTerminalWebglAtlasTyping } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-atlas-rebuild-interaction'
 import type { Terminal } from '@xterm/xterm'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { executeTerminalPastePlan } from '@/components/terminal-pane/input/paste/terminal-paste-executor'
@@ -14,6 +13,7 @@ import type {
   DashboardCardTerminalInput,
   DashboardCardTerminalLinks
 } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
+import { noteTerminalWebglAtlasTyping } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-atlas-rebuild-interaction'
 
 export type PreviewTerminalPasteSource = 'keyboard' | 'app-menu' | 'right-click'
 

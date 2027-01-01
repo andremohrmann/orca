@@ -1,5 +1,4 @@
 import type { IBufferRange, IDisposable, ILinkHandler, Terminal } from '@xterm/xterm'
-import { WebLinksAddon } from '@xterm/addon-web-links'
 import { installGuardedLinkProviderRegistration } from '@/lib/pane-manager/terminal-input/terminal-link-provider-guard'
 import {
   createFilePathLinkProvider,
@@ -14,7 +13,7 @@ import { openFilePathLinkAtBufferPosition } from '@/components/terminal-pane/lin
 import { openHttpLinkAtBufferPosition } from '@/components/terminal-pane/links/http/terminal-url-link-hit-testing'
 import { getTerminalBufferPositionForMouseEvent } from '@/components/terminal-pane/input/pointer/terminal-mouse-buffer-position'
 import type { TerminalPathExistsCache } from '@/components/terminal-pane/links/files/terminal-path-exists-cache'
-import { TERMINAL_HTTP_URL_REGEX } from '../../../../../shared/terminal/links/terminal-http-url-extraction'
+import { createWrappedTerminalHttpLinkProvider } from '@/lib/pane-manager/terminal-links/wrapped-terminal-http-link-provider'
 import type { DashboardCardTerminalLinks } from '../../../../../shared/agent-status/presentation/dashboard-snapshot'
 import {
   dashboardPreviewHttpActions,
@@ -183,12 +182,12 @@ export function installPreviewTerminalLinks(
     typeof deps?.linkHandlers === 'function'
       ? deps.linkHandlers({ activate, hover, leave })
       : deps?.linkHandlers
-  terminal.loadAddon(
-    new WebLinksAddon(resolvedHandlers?.activate ?? activate, {
-      hover: resolvedHandlers?.hover ?? hover,
-      leave: resolvedHandlers?.leave ?? leave,
-      urlRegex: TERMINAL_HTTP_URL_REGEX
-    })
+  terminal.registerLinkProvider(
+    createWrappedTerminalHttpLinkProvider(
+      terminal,
+      { activate, hover, leave, ...resolvedHandlers },
+      { joinHardWraps: false }
+    )
   )
   // Why: without a linkHandler xterm's OSC 8 default confirm()s and window.open()s, which Electron blocks (#34229).
   // Guarded: some hosts (older xterm builds, test harnesses) construct a Terminal whose `options`

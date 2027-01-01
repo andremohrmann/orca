@@ -124,7 +124,7 @@ describe('registerDashboardPopoutHandlers', () => {
     store = makeStore()
     isTrustedUIRendererMock.mockImplementation((sender) => sender === mainSender)
     isPopoutRendererMock.mockImplementation((sender) => sender === popoutSender)
-    registerDashboardPopoutHandlers(store as never)
+    registerDashboardPopoutHandlers(store as never, () => undefined)
   })
 
   afterEach(() => {

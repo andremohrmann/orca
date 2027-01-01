@@ -13,6 +13,7 @@ import { RelayRetrySchedule, RelaySuspendGate } from './relay-retry-schedule'
 import { RelayLingerTimer } from './relay-linger-timer'
 import type { CoordinatedRelayBroker, RelayReadiness } from './relay-coordinated-broker'
 import * as relayIdentity from './relay-auth-identity'
+import { sameRelayAccount } from './same-relay-account'
 
 type RelayAuthCoordinatorOptions = {
   /** `rejectedAccessToken`: the server refused it, so it must not be answered again if avoidable. */
@@ -117,7 +118,8 @@ export class RelayAuthCoordinator {
     this.options.onStatus(
       status,
       RelayStatus.relayStatusCellUrl(status, this.ownership?.broker?.endpoint?.cellUrl),
-      status === 'offline' || status === 'connecting' ? this.unavailable.clockOffsetMs : undefined
+      status === 'offline' || status === 'connecting' ? this.unavailable.clockOffsetMs : undefined,
+      status === 'offline' ? this.unavailable.reason : undefined
     )
   }
 
@@ -191,7 +193,7 @@ export class RelayAuthCoordinator {
         return
       }
       const nextIdentityKey = relayIdentity.relayIdentityKey(context.identity)
-      if (expectedIdentityKey && nextIdentityKey !== expectedIdentityKey) {
+      if (expectedIdentityKey && !sameRelayAccount(nextIdentityKey, expectedIdentityKey)) {
         this.retry.reset()
         this.unavailable = { reason: 'identity_changed' }
         this.publish('offline')

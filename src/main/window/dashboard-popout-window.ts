@@ -2,7 +2,7 @@ import { translateMain } from '../i18n/main-i18n'
 import type { BrowserWindow, WebContents } from 'electron'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { sendToMainWindow } from './app-window-routing'
-import type { KeybindingOverrides } from '../../shared/keybindings/types'
+import type { KeybindingOverrides } from '#shared/keybindings/types'
 import { openAppWindow } from './app-window-factory'
 import { appWindowOfKind } from './app-window-registry'
 
@@ -113,6 +113,15 @@ export function createOrFocusDashboardPopout(
         lastLevel = level
       })
       opened.once('closed', () => unsubscribe?.())
+      opened.webContents.ipc.on('dashboard:lostPreviewInput', (event, id: unknown) => {
+        if (
+          event.senderFrame === opened.webContents.mainFrame &&
+          typeof id === 'string' &&
+          id.length <= 4096
+        ) {
+          sendToMainWindow('dashboard:lostPreviewInput', id)
+        }
+      })
       broadcastPopoutOpenChanged(true)
     },
     onClosed: () => broadcastPopoutOpenChanged(false)

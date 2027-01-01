@@ -31,6 +31,7 @@ const {
     opacity = 1
     private webContentsHandlers: Record<string, ((...args: unknown[]) => void)[]> = {}
     webContents = {
+      ipc: { on: vi.fn() },
       id: created.length + 1,
       once: vi.fn(),
       send: vi.fn(),

@@ -1,8 +1,17 @@
-import { spawnSync } from 'node:child_process'
+import { runOxlintScan } from './changed-files-oxlint-scan.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import {
+  createFileCache,
+  DESIGN_SYSTEM_CONFIG,
+  REACT_DOCTOR_CONFIG,
+  readCachedBuffer,
+  readCachedLines,
+  selectDesignSystemFiles,
+  selectReactDoctorFiles
+} from './changed-code-quality-scan-files.mjs'
 import { VENDORED_SOURCE_PREFIXES } from '../../static-analysis/repository-layout/vendored-source.mjs'
 import { scanAddedLineRules } from '../../static-analysis/structural-scan/ast-grep-scan.mjs'
 import {
@@ -13,14 +22,13 @@ import {
   runGit
 } from '../../git/pr-diff-base/changed-sources.mjs'
 import { dropReverts } from '../../git/pr-diff-base/revert-history.mjs'
-import { resolveOxlintInvocation } from '../../tool-invocation/oxlint-cli-invocation.mjs'
-import { threadArguments } from '../../tool-invocation/few-files-threads.mjs'
 import { typeAwareScanGroups } from '../../static-analysis/type-aware-lint/narrow-type-aware-projects.mjs'
 import { createExistingTypeAssertionMatcher } from '../../static-analysis/type-assertion-budget/existing-type-assertions.mjs'
 import { scanClassChainGrowth } from './class-chain-growth.mjs'
 import { isCodeQualityInput, LINTABLE, MODEL_LIST } from './code-quality-inputs.mjs'
 import { scanFunctionGrowth } from './function-growth.mjs'
 import { ENFORCED_FROM, isGrowthEnforced } from './growth-rule-scope.mjs'
+import { isMovedEmptyBlock, normalizeSourceLine } from './moved-source-lines.mjs'
 import { scanUpwardImportGrowth } from './upward-import-growth.mjs'
 import {
   JS_PLUGINS_CONFIG,
@@ -40,13 +48,16 @@ const CASTING_DISABLE_PATTERN =
 const CASTING_SUPPRESSION_FORM = `// oxlint-disable-next-line ${CASTING_RULE} -- SAFETY: <why this cast is sound>`
 const CASTING_HINT = `Use a type annotation, \`satisfies\`, or a type guard instead (\`as const\` is allowed). If a cast is unavoidable, put \`${CASTING_SUPPRESSION_FORM}\` on the line above it.`
 const SIDE_EFFECT_IMPORTS_CONFIG = 'config/oxlint-side-effect-imports.json'
+const EMPTY_BLOCK_CODE = 'eslint(no-empty)'
 const DIAGNOSTIC_HINTS = {
+  [EMPTY_BLOCK_CODE]: '(say in a short comment inside the block why it is empty).',
   'typescript(consistent-type-assertions)': CASTING_HINT,
   'import(no-unassigned-import)': `or deleted, because this line uses nothing from it. If loading it does something, add it to "allow" in ${SIDE_EFFECT_IMPORTS_CONFIG} instead.`
 }
 const REACT_DOCTOR_DISABLE_PATTERN =
   /^\s*\/[/*]\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s+react-doctor\/[\w-]+(?:\s*,\s*react-doctor\/[\w-]+)*\s*(?:--(?:(?!\*\/).)*)?(?:\*\/)?\s*$/
 const EXPLICIT_DISABLE_RULE_PATTERN = /(?:-disable(?:-next-line|-line)?\s+|^)[\w-]+(?:\/[\w-]+)?/
+
 export const OXLINT_SCANS = [
   {
     // Leave config discovery enabled so mobile’s nested config can disable root rules.
@@ -69,18 +80,14 @@ export const OXLINT_SCANS = [
   },
   {
     label: 'React Doctor',
-    args: [
-      '--config',
-      'config/oxlint-react-doctor.json',
-      '--report-unused-disable-directives-severity',
-      'warn'
-    ]
+    selectFiles: selectReactDoctorFiles,
+    args: ['--config', REACT_DOCTOR_CONFIG, '--report-unused-disable-directives-severity', 'warn']
   },
   {
-    // The design-system config enables rules only in TSX overrides.
+    // The design-system config enables rules only for non-test renderer TSX files.
     label: 'design system',
-    matches: (files) => files.some((file) => file.endsWith('.tsx')),
-    args: ['--config', 'config/oxlint-design-system.json']
+    selectFiles: selectDesignSystemFiles,
+    args: ['--config', DESIGN_SYSTEM_CONFIG]
   }
 ]
 
@@ -223,21 +230,12 @@ export function collectAddedLineRanges(
   return { comparisonBase, rangesByFile, changedFiles }
 }
 
-function parseOxlintOutput(stdout, label) {
-  const start = stdout.indexOf('{')
-  const end = stdout.lastIndexOf('}')
-  if (start === -1 || end === -1) {
-    throw new Error(`${label} did not return Oxlint JSON output.`)
-  }
-  return JSON.parse(stdout.slice(start, end + 1))
-}
-
 function normalizedDiagnosticPath(root, filename) {
   const absolutePath = path.isAbsolute(filename) ? filename : path.join(root, filename)
   return path.relative(root, absolutePath).split(path.sep).join('/')
 }
 
-function diagnosticLineRange(root, filename, span) {
+function diagnosticLineRange(root, filename, span, fileCache) {
   const startLine = span.line
   if (!Number.isInteger(startLine)) {
     return null
@@ -246,16 +244,12 @@ function diagnosticLineRange(root, filename, span) {
     return { start: startLine, end: startLine }
   }
   const absolutePath = path.isAbsolute(filename) ? filename : path.join(root, filename)
-  const source = readFileSync(absolutePath)
+  const source = readCachedBuffer(absolutePath, fileCache)
   const highlighted = source.subarray(span.offset, span.offset + span.length).toString('utf8')
   return { start: startLine, end: startLine + (highlighted.match(/\n/g)?.length ?? 0) }
 }
 
 // Split files mark moved code added; exempt diagnostic blocks already verbatim/contiguous in touched base files to avoid demanding unrelated edits.
-function normalizeSourceLine(line) {
-  return line.replace(/\s+/g, ' ').trim()
-}
-
 export function isMovedCode(highlightedLines, baseBlocks) {
   return createMovedCodeMatcher(baseBlocks)(highlightedLines)
 }
@@ -302,14 +296,14 @@ function matchMovedCode(highlightedLines, baseBlocks, normalizedBlocks) {
   })
 }
 
-function diagnosticHighlightedLines(root, filename, span) {
+function diagnosticHighlightedLines(root, filename, span, fileCache, linesAbove = 0) {
   const absolutePath = path.isAbsolute(filename) ? filename : path.join(root, filename)
-  const source = readFileSync(absolutePath, 'utf8').split(/\r?\n/)
-  const range = diagnosticLineRange(root, filename, span)
+  const source = readCachedLines(absolutePath, fileCache)
+  const range = diagnosticLineRange(root, filename, span, fileCache)
   if (range === null) {
     return []
   }
-  return source.slice(range.start - 1, range.end)
+  return source.slice(Math.max(0, range.start - 1 - linesAbove), range.end)
 }
 
 export function diagnosticTouchesAddedLines(
@@ -318,7 +312,8 @@ export function diagnosticTouchesAddedLines(
   root = process.cwd(),
   baseBlocks = [],
   movedCodeMatcher = isMovedCode,
-  existingAssertionMatcher = () => false
+  existingAssertionMatcher = () => false,
+  fileCache = undefined
 ) {
   const file = normalizedDiagnosticPath(root, diagnostic.filename)
   const ranges = rangesByFile.get(file)
@@ -326,7 +321,7 @@ export function diagnosticTouchesAddedLines(
     return false
   }
   return (diagnostic.labels ?? []).some((label) => {
-    const lineRange = diagnosticLineRange(root, diagnostic.filename, label.span)
+    const lineRange = diagnosticLineRange(root, diagnostic.filename, label.span, fileCache)
     if (lineRange === null || !overlapsAddedLines(lineRange.start, lineRange.end, ranges)) {
       return false
     }
@@ -336,7 +331,7 @@ export function diagnosticTouchesAddedLines(
         const absolute = path.isAbsolute(diagnostic.filename)
           ? diagnostic.filename
           : path.join(root, diagnostic.filename)
-        const source = readFileSync(absolute)
+        const source = readCachedBuffer(absolute, fileCache)
         if (offset + length <= source.length) {
           const fragment = source.subarray(offset, offset + length).toString('utf8')
           if (existingAssertionMatcher(fragment)) {
@@ -345,8 +340,10 @@ export function diagnosticTouchesAddedLines(
         }
       }
     }
-    return !movedCodeMatcher(
-      diagnosticHighlightedLines(root, diagnostic.filename, label.span),
+    const isEmptyBlock = diagnostic.code === EMPTY_BLOCK_CODE
+    const linesAbove = isEmptyBlock ? 1 : 0
+    return !(isEmptyBlock ? isMovedEmptyBlock : movedCodeMatcher)(
+      diagnosticHighlightedLines(root, diagnostic.filename, label.span, fileCache, linesAbove),
       baseBlocks
     )
   })
@@ -371,19 +368,24 @@ function printDiagnostic(diagnostic, root, level = 'error') {
 // Why: only the focused scan enforces `assertionStyle: never`, so under the root config an
 // `as` cast is legal and the required SAFETY: directive reads as unused. The untyped
 // scan reports that as a warning, which the gate counts, so exempt exactly those directives.
-export function isCastingDirectiveUnusedWarning(diagnostic, root) {
+export function isCastingDirectiveUnusedWarning(diagnostic, root, fileCache = undefined) {
   if (!/^Unused (?:oxlint|eslint)-disable/.test(diagnostic.message ?? '')) {
     return false
   }
   return (diagnostic.labels ?? []).some((label) =>
-    diagnosticHighlightedLines(root, diagnostic.filename, label.span).some((line) =>
+    diagnosticHighlightedLines(root, diagnostic.filename, label.span, fileCache).some((line) =>
       CASTING_DISABLE_PATTERN.test(line)
     )
   )
 }
 
 // Unloaded plugin directives are checked by their owning scan.
-export function isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scanLabel) {
+export function isUnloadedPluginDirectiveUnusedWarning(
+  diagnostic,
+  root,
+  scanLabel,
+  fileCache = undefined
+) {
   if (!/^Unused (?:oxlint|eslint)-disable/.test(diagnostic.message ?? '')) {
     return false
   }
@@ -399,7 +401,7 @@ export function isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scanLab
           ? diagnostic.filename
           : path.join(root, diagnostic.filename)
         // Oxlint spans use UTF-8 byte offsets, including before non-ASCII comments.
-        const directive = readFileSync(file)
+        const directive = readCachedBuffer(file, fileCache)
           .subarray(span.offset, span.offset + span.length)
           .toString('utf8')
         const rules = directive.split('--')[0]
@@ -408,7 +410,7 @@ export function isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scanLab
     )
   }
   return (diagnostic.labels ?? []).some((label) =>
-    diagnosticHighlightedLines(root, diagnostic.filename, label.span).some(
+    diagnosticHighlightedLines(root, diagnostic.filename, label.span, fileCache).some(
       (line) =>
         REACT_DOCTOR_DISABLE_PATTERN.test(line) ||
         JS_PLUGIN_DISABLE_PATTERN.test(line) ||
@@ -419,30 +421,28 @@ export function isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scanLab
 
 // Why: oxlint cannot require that every casting suppression carry a
 // line-specific SAFETY: rationale, so the directive text itself is checked over added lines.
-export function findCastingDirectivesMissingSafety(root, rangesByFile) {
+export function findCastingDirectivesMissingSafety(root, rangesByFile, fileCache = undefined) {
   const findings = []
   for (const [file, ranges] of rangesByFile) {
     const absolutePath = path.join(root, file)
     if (!existsSync(absolutePath)) {
       continue
     }
-    readFileSync(absolutePath, 'utf8')
-      .split(/\r?\n/)
-      .forEach((text, index) => {
-        const line = index + 1
-        if (
-          CASTING_DISABLE_PATTERN.test(text) &&
-          !text.includes('SAFETY:') &&
-          overlapsAddedLines(line, line, ranges)
-        ) {
-          findings.push({
-            filename: file,
-            code: `${CASTING_RULE} (missing SAFETY:)`,
-            message: `Suppressing ${CASTING_RULE} requires a line-specific "SAFETY:" explanation, e.g. \`${CASTING_SUPPRESSION_FORM}\`.`,
-            labels: [{ span: { line } }]
-          })
-        }
-      })
+    readCachedLines(absolutePath, fileCache).forEach((text, index) => {
+      const line = index + 1
+      if (
+        CASTING_DISABLE_PATTERN.test(text) &&
+        !text.includes('SAFETY:') &&
+        overlapsAddedLines(line, line, ranges)
+      ) {
+        findings.push({
+          filename: file,
+          code: `${CASTING_RULE} (missing SAFETY:)`,
+          message: `Suppressing ${CASTING_RULE} requires a line-specific "SAFETY:" explanation, e.g. \`${CASTING_SUPPRESSION_FORM}\`.`,
+          labels: [{ span: { line } }]
+        })
+      }
+    })
   }
   return findings
 }
@@ -450,30 +450,6 @@ export function findCastingDirectivesMissingSafety(root, rangesByFile) {
 function isSuppressedDiagnostic(diagnostic, root) {
   const files = SUPPRESSED_REACT_DOCTOR_DIAGNOSTICS.get(diagnostic.code)
   return files?.has(normalizedDiagnosticPath(root, diagnostic.filename)) ?? false
-}
-
-function runOxlintScan(root, scan, files, cwd = root, env = process.env) {
-  const { command, prefixArgs } = resolveOxlintInvocation(root)
-  const result = spawnSync(
-    command,
-    [...prefixArgs, ...scan.args, ...threadArguments(files.length), '--format', 'json', ...files],
-    { cwd, env, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, windowsHide: true }
-  )
-  if (files.length > 1 && ['ENAMETOOLONG', 'E2BIG'].includes(result.error?.code)) {
-    const middle = Math.ceil(files.length / 2)
-    return [
-      ...runOxlintScan(root, scan, files.slice(0, middle), cwd, env),
-      ...runOxlintScan(root, scan, files.slice(middle), cwd, env)
-    ]
-  }
-  if (result.error) {
-    throw result.error
-  }
-  if (!result.stdout.trim()) {
-    process.stderr.write(result.stderr)
-    throw new Error(`${scan.label} failed before producing diagnostics.`)
-  }
-  return parseOxlintOutput(result.stdout, scan.label).diagnostics ?? []
 }
 
 /** ast-grep matches as Oxlint-shaped diagnostics. */
@@ -568,27 +544,33 @@ export function main(
   )
   const movedCodeMatcher = createMovedCodeMatcher(baseBlocks)
   const existingAssertionMatcher = createExistingTypeAssertionMatcher(baseSources)
+  const fileCache = createFileCache()
+  const sourceByFile = new Map(
+    changes.flatMap(({ file, source }) => (file && source !== null ? [[file, source]] : []))
+  )
 
   for (const scan of OXLINT_SCANS) {
-    if (scan.matches && !scan.matches(files)) {
+    const scanFiles = scan.selectFiles ? scan.selectFiles(files, { root, sourceByFile }) : files
+    if (scanFiles.length === 0) {
       continue
     }
     const groups = scan.args.includes('--type-aware')
-      ? typeAwareScanGroups(root, files)
-      : [{ files, env: process.env }]
+      ? typeAwareScanGroups(root, scanFiles)
+      : [{ files: scanFiles, env: process.env }]
     const found = groups.flatMap((group) => runOxlintScan(root, scan, group.files, root, group.env))
     const diagnostics = found.filter(
       (diagnostic) =>
         !isSuppressedDiagnostic(diagnostic, root) &&
-        !isCastingDirectiveUnusedWarning(diagnostic, root) &&
-        !isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scan.label) &&
+        !isCastingDirectiveUnusedWarning(diagnostic, root, fileCache) &&
+        !isUnloadedPluginDirectiveUnusedWarning(diagnostic, root, scan.label, fileCache) &&
         diagnosticTouchesAddedLines(
           diagnostic,
           rangesByFile,
           root,
           baseBlocks,
           movedCodeMatcher,
-          existingAssertionMatcher
+          existingAssertionMatcher,
+          fileCache
         )
     )
     for (const diagnostic of diagnostics) {
@@ -604,9 +586,18 @@ export function main(
   const otherScans = {
     'ast-grep': () =>
       runAstGrepScan(root, files).filter((diagnostic) =>
-        diagnosticTouchesAddedLines(diagnostic, rangesByFile, root, baseBlocks, movedCodeMatcher)
+        diagnosticTouchesAddedLines(
+          diagnostic,
+          rangesByFile,
+          root,
+          baseBlocks,
+          movedCodeMatcher,
+          undefined,
+          fileCache
+        )
       ),
-    'casting SAFETY: rationale': () => findCastingDirectivesMissingSafety(root, rangesByFile)
+    'casting SAFETY: rationale': () =>
+      findCastingDirectivesMissingSafety(root, rangesByFile, fileCache)
   }
   for (const [label, scan] of Object.entries(otherScans)) {
     const diagnostics = scan()

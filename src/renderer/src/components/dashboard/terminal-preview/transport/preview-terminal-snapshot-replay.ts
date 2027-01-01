@@ -6,7 +6,7 @@ import type {
   TerminalPreviewDataPayload,
   TerminalPreviewReplayChunk,
   TerminalPreviewSnapshot
-} from '../../../../../../shared/terminal/replay/terminal-preview'
+} from '#shared/terminal/replay/terminal-preview'
 
 export type PendingLivePayload = {
   acknowledge: boolean

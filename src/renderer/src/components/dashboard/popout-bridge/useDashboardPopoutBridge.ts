@@ -15,7 +15,7 @@ import {
   getStructuredChatTabNames
 } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { revealDashboardAgent } from '../navigation/reveal-dashboard-agent'
-import type { RepoIcon } from '../../../../../shared/repository/appearance/repo-icon'
+import type { RepoIcon } from '#shared/repository/appearance/repo-icon'
 import { buildDashboardSnapshot } from '../snapshot/build-dashboard-snapshot'
 import type { DashboardSnapshotState } from '../snapshot/dashboard-snapshot-state'
 import { createDashboardSnapshotReuse } from '../snapshot/dashboard-snapshot-reuse'
@@ -174,11 +174,11 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
     let unsubscribeStore: (() => void) | null = null
     let trailingTimer: ReturnType<typeof setTimeout> | null = null
     const selectVisibility = createDashboardLiveViewVisibilitySelector()
-    const reuse = createDashboardSnapshotReuse()
+    let reuse = createDashboardSnapshotReuse()
     let lastPublishAt = 0
     let lastPublishedRepoIcons: Record<string, RepoIcon | null> | null = null
 
-    // Force icons for new/requesting windows; throttle-time omissions retain their map. Cache worktree rows per bridge lifecycle.
+    // Force icons for new/requesting windows; throttle-time omissions retain their map. Evict cached rows on close or unmount.
     const publishNow = (withIcons: boolean): void => {
       lastPublishAt = Date.now()
       const state = useAppStore.getState()
@@ -259,6 +259,8 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
           clearTimeout(trailingTimer)
           trailingTimer = null
         }
+        reuse = createDashboardSnapshotReuse()
+        lastPublishedRepoIcons = null
       }
     }
 
@@ -284,6 +286,8 @@ export function useDashboardPopoutBridge(enabled: boolean): void {
       if (trailingTimer) {
         clearTimeout(trailingTimer)
       }
+      reuse = createDashboardSnapshotReuse()
+      lastPublishedRepoIcons = null
     }
   }, [enabled])
 }

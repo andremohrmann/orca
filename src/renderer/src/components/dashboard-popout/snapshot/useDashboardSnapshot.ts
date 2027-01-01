@@ -14,7 +14,7 @@ const TOPOLOGY_REFRESH_MAX_WAIT_MS = 1_000
 const CLOSED_TERMINAL_REFRESH_INTERVAL_MS = 5_000
 
 /** A decayed dot has nothing left to refresh for, even though its row's decay instant has passed. */
-export function cardDeadline({ statusDecaysAt, dotState }: DashboardCard): number | undefined {
+function cardDeadline({ statusDecaysAt, dotState }: DashboardCard): number | undefined {
   return dotState === 'working' || dotState === 'blocked' || dotState === 'waiting'
     ? statusDecaysAt
     : undefined
